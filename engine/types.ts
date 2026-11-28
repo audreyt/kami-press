@@ -1,0 +1,189 @@
+export type ConsentTier =
+  | "auto-with-notice"
+  | "preview-required"
+  | "submission-only"
+  | "explicit-each-time";
+
+export interface CircleMember {
+  id: string;
+  display_name: string;
+  role: string;
+  pronouns?: string;
+  consent_tier: ConsentTier;
+  allowed_scopes: string[];
+  public_handles?: Record<string, string>;
+}
+
+export interface PaletteEntry {
+  name: string;
+  accent: string;
+  accent_deep: string;
+  accent_soft: string;
+}
+
+export interface CapFeedConfig {
+  code: string;
+  url: string;
+  regional: boolean;
+  multi?: boolean;
+  core: boolean;
+  home_area_pattern?: string;
+}
+
+export interface DesignConfig {
+  paper_hex: string;
+  min_contrast_ratio: number;
+  min_delta_e_recent: number;
+  reuse_after_issues: number;
+  palette: PaletteEntry[];
+}
+
+export interface PressConfig {
+  schema_version: 1;
+  publication: {
+    name: string;
+    motto: string;
+    language: string;
+    timezone: string;
+    send_time_local: string;
+    cadence: "daily" | "weekly" | "custom";
+    issue_prefix?: string;
+  };
+  circle: {
+    keepers: string[];
+    members: CircleMember[];
+    privacy: {
+      require_consent_for_images: boolean;
+      redline_patterns: string[];
+    };
+  };
+  voice: {
+    banned_phrases: string[];
+    relative_future_ban: string[];
+    social_only_hosts: string[];
+    quote_min_chars: number;
+  };
+  design: DesignConfig;
+  sources?: {
+    cap_feeds?: CapFeedConfig[];
+  };
+  delivery: {
+    mode: "human-stage" | "armed-cron";
+    require_three_layer_proof: boolean;
+    allow_scripts: boolean;
+  };
+}
+
+export type EvidenceKind =
+  | "message"
+  | "submission"
+  | "news"
+  | "public-post"
+  | "calendar"
+  | "activity";
+
+export interface EvidenceItem {
+  source_id: string;
+  author_id: string;
+  kind: EvidenceKind;
+  title?: string;
+  occurred_at?: string;
+  arrived_at_ms: number;
+  consent_scope: string;
+  fresh: boolean;
+  printable: boolean;
+  verbatim_submission: boolean;
+  text: string;
+  links?: string[];
+  media?: string[];
+}
+
+export interface EvidenceAlert {
+  code: string;
+  title: string;
+  issued: string;
+  validto: string;
+  overview: string;
+  source_url?: string;
+  severity_tiers: string[];
+}
+
+export interface EvidenceBundle {
+  schema_version: 1;
+  issue: number;
+  target_date: string;
+  cutoff_ms: number;
+  frozen_at: string;
+  previous_issue?: number;
+  previous_articles?: string[];
+  items: EvidenceItem[];
+  alerts: EvidenceAlert[];
+}
+
+export interface DeliveryProof {
+  send_receipt?: string;
+  platform_record?: string;
+  endpoint_confirm?: string;
+}
+
+export interface DeliveryRecord {
+  schema_version: 1;
+  issue: number;
+  target_date: string;
+  sha256: string;
+  artifact_identity?: string;
+  sent_at: string;
+  sent_at_ms: number;
+  status: "proven" | "sent-unproven";
+  proof: DeliveryProof;
+}
+
+export interface GateCheck {
+  passed: boolean;
+  name: string;
+  detail: string;
+}
+
+export interface ReviewPacket {
+  route: string;
+  failsafe: boolean;
+  integrity_verdict: string;
+  integrity_blockers: number;
+  hard_dimension_failed: boolean;
+  developmental_blockers: number;
+  attempt: number;
+  max_attempts: number;
+  final_review_verdict: string;
+  expected_claims: number;
+  checked_claims: number;
+  unresolved_claims: number;
+  expected_vision?: number;
+  checked_vision?: number;
+  vision_conformance?: boolean;
+}
+
+export interface GateReport {
+  passed: boolean;
+  mayShip: boolean;
+  artifactIdentity: string;
+  checks: GateCheck[];
+  failures: string[];
+  reviewDecision?: string;
+  finalDecision?: string;
+}
+
+export interface StageReceipt {
+  schema_version: 1;
+  issue: number;
+  target_date: string;
+  sha256: string;
+  artifact_identity: string;
+  staged_at: string;
+  canonical_file: string;
+  bytes: number;
+}
+
+export interface TripwireSnapshot {
+  captured_at: string;
+  files: Record<string, string>;
+}

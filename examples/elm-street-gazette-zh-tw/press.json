@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "publication": {
+    "name": "榆樹街小報",
+    "motto": "榆樹街只刊鄰居親口帶來騎樓的事。",
+    "language": "zh-Hant",
+    "timezone": "UTC",
+    "send_time_local": "07:00",
+    "cadence": "weekly",
+    "issue_prefix": "第"
+  },
+  "circle": {
+    "keepers": ["meiya", "dawei"],
+    "members": [
+      {
+        "id": "meiya",
+        "display_name": "蔡美雅",
+        "role": "keeper",
+        "consent_tier": "auto-with-notice",
+        "allowed_scopes": ["pantry", "garden", "hours"]
+      },
+      {
+        "id": "dawei",
+        "display_name": "陳大偉",
+        "role": "co-keeper",
+        "consent_tier": "auto-with-notice",
+        "allowed_scopes": ["pantry", "hours", "rota"]
+      },
+      {
+        "id": "ruoyu",
+        "display_name": "林若瑜",
+        "role": "successor",
+        "consent_tier": "submission-only",
+        "allowed_scopes": ["submission", "pantry"]
+      }
+    ],
+    "privacy": {
+      "require_consent_for_images": true,
+      "redline_patterns": ["切勿轉傳", "門牌號碼"]
+    }
+  },
+  "voice": {
+    "banned_phrases": ["本期暫無更新", "稍後補上"],
+    "relative_future_ban": ["明天早上", "明天下午"],
+    "social_only_hosts": ["threads.com", "threads.net", "x.com", "twitter.com"],
+    "quote_min_chars": 8
+  },
+  "design": {
+    "paper_hex": "#F4EFE4",
+    "min_contrast_ratio": 4.5,
+    "min_delta_e_recent": 0.08,
+    "reuse_after_issues": 12,
+    "palette": [
+      { "name": "Cedar Slate", "accent": "#2C5E50", "accent_deep": "#1D4037", "accent_soft": "#E5EFEA" },
+      { "name": "Cobalt Ink", "accent": "#24477A", "accent_deep": "#183155", "accent_soft": "#E6ECF5" }
+    ]
+  },
+  "sources": {
+    "cap_feeds": []
+  },
+  "delivery": {
+    "mode": "human-stage",
+    "require_three_layer_proof": true,
+    "allow_scripts": false
+  }
+}

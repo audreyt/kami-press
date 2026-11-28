@@ -1,40 +1,56 @@
 # kami-press
 
-A shipping-decision kernel proved in [Bend](https://bend-lang.com) and executed as generated JavaScript — the pattern for putting a formally verified state machine inside an agent pipeline without trusting the model, the launcher, or the network at gate time.
+A portable, zero-PII periodical press kit powered by a formally verified [Bend](https://bend-lang.com) shipping-decision kernel (`kernel/press_kernel.bend`).
 
-Direction is Bend→JS: `kernel/press_kernel.bend` is the sole executable source of every shipping decision. `kernel/press_kernel.ts` is a typed adapter (public API, string codecs, integer validation) with no decision branches. `kernel/press_kernel.generated.mjs` is compiler output, never hand-edited.
+Designed so any group — from two keepers using **Muse** or **Grok Bot** in a private project, to an open coding agent (**OpenClaw**, **Hermes Agent**, **OpenCode**, **Pi**, Codex, Claude Code), to a scheduled unattended press server — can run the same disciplined workflow:
 
-## Layout
+- **Heard-only evidence & verbatim quotes** ([`METHODOLOGY.md`](METHODOLOGY.md) / [`METHODOLOGY.zh-TW.md`](METHODOLOGY.zh-TW.md))
+- **Scoped consent & hard privacy floor** (external `$KAMI_PRESS_HOME`; zero circle data in the repository)
+- **Zero-JS mobile-first HTML** with OKLab accent-decay contrast checks, scrubbed rasters, and aligned calendar weekdays
+- **Formally verified shipping decisions** compiled from Bend (`LAWS.bend` + `PROOF.bend` → `kernel/press_kernel.generated.mjs`)
+- **Three-layer delivery accounting** (`send_receipt`, `platform_record`, `endpoint_confirm`) so files on disk never masquerade as sent editions
 
-- `kernel/press_kernel.bend` — the decision kernel: routes, verdicts, budgets, QA rounds, repair loop, evidence completeness, finalize gates. Pure decisions over already-observed values; no I/O, no clock.
-- `LAWS.bend` — stated claims about the kernel (codec round-trips, budget monotonicity, fail-closed precedence).
-- `PROOF.bend` — discharges every law. Zero holes, zero unsafe definitions, or the gate refuses.
-- `kernel/press_kernel.ts` — TypeScript boundary adapter + historical API.
-- `kernel/press_kernel.generated.{mjs,d.mts}` — Bend-emitted runtime and its hand-written ABI declarations.
-- `bend-kernel.ts` — the gate. `--setup` fetches the checksum-pinned compiler once; `--check` proves and verifies byte-identical output; `--write` regenerates atomically.
-- `bend-compiler.lock.json` — pins the exact compiler revision (sources + per-file hashes).
-- `test/kernel-hardening.test.ts` — adapter boundary tests: blocker precedence, escalation, clamps, Nat/list codecs, invalid numerics.
-- `docs/bend-idioms.md` — the Bend checker idioms this kernel paid for.
+---
 
-## Workflow
+## Three Progressive Tiers
+
+1. **Tier 0 — Chat Assistants (Muse, Grok Bot, ChatGPT/Claude Projects):** Paste [`prompts/chat-project.en.md`](prompts/chat-project.en.md) or [`prompts/chat-project.zh-TW.md`](prompts/chat-project.zh-TW.md) to draft `CHARTER.md`, `CONSENT.md`, and `EDITION.md`. Zero installation required; the prompt includes a plain Keeper Pre-Send Checklist for limits that software in a chat window cannot enforce.
+2. **Tier 1 — Portable Agent Skill & CLI:** Follow [`SKILL.md`](SKILL.md) and drive `kami-press init | collect | desk | verify | stage | confirm-send | record-delivery` against an external `$KAMI_PRESS_HOME`.
+3. **Tier 2 — Always-On Autonomous Server:** Combine WAL-safe SQLite snapshot retries (`engine/sqlite_snapshot.ts`), standard CAP 1.2 alert feeds (`engine/cap_alerts.ts`), the multi-width headless browser gate (`emitBrowserGateScript`), and automated Bend-kernel verification loops.
+
+For *personalized per-recipient relational letters* (identical shared layers plus a labelled `<aside class="for-you">`), see sibling skill **`kami-paper`**. See [`docs/civic-ai-integration.md`](docs/civic-ai-integration.md) for how both sit on [`civic.ai/kami`](https://civic.ai/kami/).
+
+---
+
+## Repository Layout
+
+- `SKILL.md`, `METHODOLOGY.md`, `METHODOLOGY.zh-TW.md` — portable charter, three laws of sourcing, role separation, and Ten Rules / 十條軍規.
+- `prompts/` — Tier 0 standing instructions (`chat-project.en.md`, `chat-project.zh-TW.md`).
+- `schemas/` & `templates/` — Draft 2020-12 schemas (`press`, `evidence`, `delivery`) and zero-JS HTML starter.
+- `kernel/` + `LAWS.bend` + `PROOF.bend` + `bend-kernel.ts` — Bend-proved shipping decision state machine and offline byte-identity compiler gate.
+- `engine/` — zero-dependency TypeScript engine (`types.ts`, `sqlite_snapshot.ts`, `cap_alerts.ts`, `color.ts`, `media.ts`, `html_utils.ts`, `provenance.ts`, `gates.ts`, `workspace.ts`).
+- `cli/kami-press.ts` — local CLI entrypoint (`bun cli/kami-press.ts`).
+- `scripts/pii-audit.ts` — two-layer zero-PII and secrets scanner (`--denylist` supports external private filters without storing private terms in git).
+- `examples/` — synthetic worked examples aligned with `civic.ai/kami`'s fictional Elm Street circle (`elm-street-gazette/` in English and `elm-street-gazette-zh-tw/` in Traditional Chinese).
+
+---
+
+## Quickstart & Verification
 
 ```sh
-bun install                  # typescript + bun types for the adapter/tests
-bun run setup:bend           # one network fetch of the pinned compiler into the user cache
-bun run proof:check          # prove + verify generated runtime byte-identical (the gate)
-bun test && bun run typecheck
+bun install
+bun run setup:bend         # one offline-pinned Bend 2.0.16 setup
+bun run check              # proof:check + typecheck + bun test + audit:pii
+
+# Verify the synthetic worked example end-to-end:
+bun cli/kami-press.ts verify \
+  examples/elm-street-gazette \
+  examples/elm-street-gazette/issue-001.html \
+  --evidence examples/elm-street-gazette/evidence/index.json
 ```
 
-To change decision logic: edit `kernel/press_kernel.bend` (and `LAWS.bend`/`PROOF.bend`), run `bun run build:kernel`, re-prove. The gate freezes one byte-set for proof and codegen, rejects nonlocal/foreign imports, pins the import graph to kernel/LAWS/PROOF/Base, and refuses a stale artifact rather than rebuilding it. Invoke it by path (`bun bend-kernel.ts --check`), never via an npm script name a tampered manifest could rewrite.
-
-## Trust boundary (not proved)
-
-Filesystem, wall clock, child processes, model output, external delivery. Proofs cover the kernel's decisions only; the adapter validates the JS/Bend boundary (safe integers before BigInt, string codecs, JS arrays → Bend lists).
-
-## Provenance
-
-Extracted from a private automated-publishing pipeline; the kernel vocabulary (pass/rewrite/repair/stop, PASS/FAIL, QA rounds) is the worked example. No product data, credentials, or personal information in this tree — verified by the owner-path / product-name / family-name sweep in acceptance.
+---
 
 ## Licensing
 
-All files are dedicated to the public domain under CC0-1.0 (see LICENSE) — **except** `kernel/press_kernel.generated.mjs`, which embeds the Bend compiler runtime and remains under Apache-2.0 per the license block in its header.
+All files in this repository are dedicated to the public domain under **CC0-1.0** (`LICENSE`), **except** `kernel/press_kernel.generated.mjs`, which embeds the Bend runtime and carries the **Apache-2.0** license block in its header.

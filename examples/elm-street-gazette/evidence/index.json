@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "issue": 1,
+  "target_date": "2026-12-01",
+  "cutoff_ms": 0,
+  "frozen_at": "2026-12-01T00:00:00.000Z",
+  "items": [
+    {
+      "source_id": "elm-20261201-garden",
+      "author_id": "mele",
+      "kind": "message",
+      "title": "Saturday morning watering schedule",
+      "occurred_at": "2026-11-30T14:10:00Z",
+      "arrived_at_ms": 1796047920000,
+      "consent_scope": "garden",
+      "fresh": true,
+      "printable": true,
+      "verbatim_submission": false,
+      "text": "At the pantry porch whiteboard, Mele Tupou noted: Watering shifts to 06:30 on Saturdays so the beds dry before noon. Spare nozzles remain in the cedar crate by the rain barrel."
+    },
+    {
+      "source_id": "elm-20261201-pantry",
+      "author_id": "dev",
+      "kind": "public-post",
+      "title": "Winter pantry hours posted on the Elm Street board",
+      "occurred_at": "2026-11-30T16:00:00Z",
+      "arrived_at_ms": 1796054700000,
+      "consent_scope": "hours",
+      "fresh": true,
+      "printable": true,
+      "verbatim_submission": false,
+      "text": "Dev Anand posted the updated winter pantry schedule: Saturday pantry hours run from 09:00 to 13:00 through February, with extra crates by the side door for school pick-up families.",
+      "links": ["https://example.org/elm-street/pantry-winter-hours"]
+    },
+    {
+      "source_id": "elm-20261201-poem",
+      "author_id": "ruth",
+      "kind": "submission",
+      "title": "Late Autumn Kettle",
+      "occurred_at": "2026-11-30T18:20:00Z",
+      "arrived_at_ms": 1796062860000,
+      "consent_scope": "submission",
+      "fresh": true,
+      "printable": true,
+      "verbatim_submission": true,
+      "text": "Frost on the porch rail / waits until the kettle hums / then turns into mist."
+    }
+  ],
+  "alerts": []
+}

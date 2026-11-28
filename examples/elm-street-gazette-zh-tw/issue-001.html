@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>榆樹街小報・第 1 號</title>
+  <style>
+    :root {
+      --paper: #F4EFE4;
+      --ink: #221E1A;
+      --ink-soft: #554D44;
+      --accent: #2C5E50;
+      --accent-deep: #1D4037;
+      --accent-soft: #E5EFEA;
+      --rule: rgba(34, 30, 26, 0.18);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "PingFang TC", "Noto Serif TC", system-ui, -apple-system, serif;
+      line-height: 1.75;
+    }
+    .sheet { max-width: 700px; margin: 0 auto; padding: 20px 18px 34px; }
+    header.masthead {
+      border-top: 3px solid var(--accent-deep);
+      border-bottom: 1px solid var(--rule);
+      padding: 14px 0 12px;
+      margin-bottom: 22px;
+    }
+    .issue-chip {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent-deep);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    h1.paper-title { margin: 8px 0 4px; font-size: clamp(1.6rem, 5vw, 2.15rem); color: var(--accent-deep); }
+    .motto { margin: 0 0 6px; color: var(--ink-soft); font-size: 0.94rem; }
+    .dateline { margin: 0; font-size: 0.85rem; color: var(--ink-soft); }
+    section.section-block, article.section-block {
+      margin: 0 0 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .section-label, .story-kicker {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    h3.story-title { margin: 0 0 10px; font-size: 1.3rem; line-height: 1.35; }
+    .has-dropcap::first-letter, .dropcap {
+      float: left;
+      font-size: 2.6rem;
+      line-height: 0.92;
+      padding-right: 8px;
+      font-weight: 700;
+      color: var(--accent-deep);
+    }
+    .literary-quote {
+      margin: 14px 0;
+      padding: 12px 16px;
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+    }
+    .source-note { margin: 10px 0 0; font-size: 0.85rem; color: var(--ink-soft); overflow-wrap: anywhere; }
+    a { color: var(--accent-deep); }
+    .schedule-time { font-weight: 700; color: var(--accent-deep); }
+    footer.colophon { margin-top: 24px; font-size: 0.86rem; color: var(--ink-soft); }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="sheet">
+    <header class="masthead">
+      <span class="issue-chip">第 1 號・Cedar Slate</span>
+      <h1 class="paper-title">榆樹街小報</h1>
+      <p class="motto">榆樹街只刊鄰居親口帶來騎樓的事。</p>
+      <p class="dateline">2026年12月1日（星期二）</p>
+    </header>
+
+    <article class="section-block" id="lead">
+      <span class="story-kicker">社區食物櫃</span>
+      <h3 class="story-title">冬季開放時段公告，側門增設接送便箱</h3>
+      <p class="has-dropcap"><span class="dropcap">蔡</span>美雅在食物櫃白板公告：「十二月起每週六上午九時至下午一時開放工具與乾糧領取，請鄰居自備環保袋。」並配合接送孩子的時段在側門多放了便箱。</p>
+      <p>陳大偉也提醒鄰居：「週六清晨六時三十分先替花圃澆水」，備用噴頭放在雨桶旁的杉木箱內。</p>
+      <p class="source-note">出處：食物櫃白板公告與花圃記事・<a href="https://example.org/elm-street/tw/pantry-winter-hours">冬季開放時段完整說明</a></p>
+    </article>
+
+    <section class="section-block" id="second">
+      <span class="story-kicker">鄰居投書</span>
+      <h3 class="story-title">深秋水壺 — 林若瑜</h3>
+      <blockquote class="literary-quote" data-verbatim-submission="elm-tw-20261201-poem">欄杆上的白霜／等水壺慢慢響起／就化成一陣暖霧。</blockquote>
+      <p class="source-note">依林若瑜單次投稿同意全文原樣刊出。</p>
+    </section>
+
+    <section class="section-block" id="schedule">
+      <span class="section-label">騎樓行事曆</span>
+      <ul>
+        <li><span class="schedule-time">12月5日（星期六）</span>：上午六時三十分花圃澆水；九時至一時食物櫃開放。</li>
+        <li><span class="schedule-time">12月6日（星期日）</span>：蔡美雅與陳大偉覆核每週出刊紀錄。</li>
+      </ul>
+    </section>
+
+    <footer class="colophon">
+      <p class="motto">榆樹街只刊鄰居親口帶來騎樓的事。</p>
+      <p>虛構示範期號・送出前經 kami-press 閘門本機查核通過。</p>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,246 @@
+#!/usr/bin/env bun
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { verifyIssue } from "../engine/gates";
+import type { DeliveryProof, EvidenceBundle } from "../engine/types";
+import {
+  collectEvidence,
+  confirmSend,
+  initWorkspace,
+  loadPriorArchiveHtmls,
+  loadPressConfig,
+  prepareDesk,
+  recordDelivery,
+  stageIssue,
+} from "../engine/workspace";
+import { auditDirectory, loadDenylist } from "../scripts/pii-audit";
+
+function usage(exitCode = 2): never {
+  console.error(
+    [
+      "Usage: kami-press <command> [args]",
+      "",
+      "Commands:",
+      "  init <home> [--name <title>] [--motto <text>] [--lang <code>] [--cadence daily|weekly|custom]",
+      "  collect <home> --target YYYY-MM-DD [--run <id>]",
+      "  desk <home> --run <id> [--evidence <file>]",
+      "  verify <home> <html-file> [--evidence <file>] [--preflight] [--json]",
+      "  stage <home> <html-file> --target YYYY-MM-DD --issue <N> [--evidence <file>] [--run <id>]",
+      "  confirm-send <home> --staged <file> --i-am-the-keeper --confirm SEND-ISSUE-<N>",
+      "  record-delivery <home> --issue <N> --target YYYY-MM-DD --sha256 <hex> [--send-receipt <id>] [--platform-record <id>] [--endpoint-confirm <id>] [--evidence <file>]",
+      "  audit-pii [dir] [--denylist <file>]",
+    ].join("\n"),
+  );
+  process.exit(exitCode);
+}
+
+function argValue(args: readonly string[], flag: string): string | undefined {
+  const idx = args.indexOf(flag);
+  if (idx < 0 || idx + 1 >= args.length) return undefined;
+  return args[idx + 1];
+}
+
+function requireArg(args: readonly string[], flag: string): string {
+  const val = argValue(args, flag);
+  if (!val) {
+    console.error(`Missing required option: ${flag}`);
+    usage(2);
+  }
+  return val;
+}
+
+function main(): number {
+  const argv = process.argv.slice(2);
+  const cmd = argv[0];
+  if (!cmd || cmd === "--help" || cmd === "-h") usage(0);
+
+  const rest = argv.slice(1);
+
+  switch (cmd) {
+    case "init": {
+      const home = rest[0];
+      if (!home) usage(2);
+      const name = argValue(rest, "--name");
+      const motto = argValue(rest, "--motto");
+      const language = argValue(rest, "--lang");
+      const cadenceRaw = argValue(rest, "--cadence");
+      const cadence =
+        cadenceRaw === "daily" || cadenceRaw === "weekly" || cadenceRaw === "custom"
+          ? cadenceRaw
+          : undefined;
+      const res = initWorkspace(home, {
+        ...(name !== undefined ? { name } : {}),
+        ...(motto !== undefined ? { motto } : {}),
+        ...(language !== undefined ? { language } : {}),
+        ...(cadence !== undefined ? { cadence } : {}),
+      });
+      console.log(JSON.stringify({ ok: true, home: resolve(home), created: res.created }));
+      return 0;
+    }
+
+    case "collect": {
+      const home = rest[0];
+      if (!home) usage(2);
+      const targetDate = requireArg(rest, "--target");
+      const runId = argValue(rest, "--run");
+      const res = collectEvidence(home, {
+        targetDate,
+        ...(runId !== undefined ? { runId } : {}),
+      });
+      console.log(
+        JSON.stringify({
+          ok: true,
+          issue: res.issue,
+          cutoff_ms: res.bundle.cutoff_ms,
+          items: res.bundle.items.length,
+          outPath: res.outPath,
+        }),
+      );
+      return 0;
+    }
+
+    case "desk": {
+      const home = rest[0];
+      if (!home) usage(2);
+      const runId = requireArg(rest, "--run");
+      const evidencePath = argValue(rest, "--evidence");
+      const res = prepareDesk(home, {
+        runId,
+        ...(evidencePath !== undefined ? { evidencePath } : {}),
+      });
+      console.log(JSON.stringify({ ok: true, ...res }));
+      return 0;
+    }
+
+    case "verify": {
+      const home = rest[0];
+      const htmlPath = rest[1];
+      if (!home || !htmlPath || !existsSync(htmlPath)) {
+        console.error("verify requires <home> and an existing <html-file>");
+        return 2;
+      }
+      const config = loadPressConfig(resolve(home));
+      const issueHtml = readFileSync(resolve(htmlPath), "utf8");
+      const evPath = argValue(rest, "--evidence");
+      const evidence = evPath
+        ? (JSON.parse(readFileSync(resolve(evPath), "utf8")) as EvidenceBundle)
+        : undefined;
+      const priorHtmls = loadPriorArchiveHtmls(resolve(home));
+      const allowPreflight = rest.includes("--preflight");
+      const jsonOut = rest.includes("--json");
+
+      const report = verifyIssue({
+        issueHtml,
+        config,
+        priorHtmls,
+        allowPreflight,
+        ...(evidence !== undefined ? { evidence } : {}),
+      });
+
+      if (jsonOut) {
+        console.log(JSON.stringify(report, null, 2));
+      } else {
+        for (const check of report.checks) {
+          console.log(`${check.passed ? "PASS" : "FAIL"}  ${check.name} — ${check.detail}`);
+        }
+        console.log(`\nmayShip=${report.mayShip} identity=${report.artifactIdentity.slice(0, 16)}...`);
+      }
+      return report.mayShip ? 0 : 1;
+    }
+
+    case "stage": {
+      const home = rest[0];
+      const htmlPath = rest[1];
+      if (!home || !htmlPath) usage(2);
+      const targetDate = requireArg(rest, "--target");
+      const issue = Number(requireArg(rest, "--issue"));
+      if (!Number.isSafeInteger(issue) || issue < 1) {
+        console.error("Invalid --issue number");
+        return 2;
+      }
+      const evidencePath = argValue(rest, "--evidence");
+      const runId = argValue(rest, "--run");
+      const res = stageIssue(home, {
+        draftPath: htmlPath,
+        targetDate,
+        issue,
+        ...(evidencePath !== undefined ? { evidencePath } : {}),
+        ...(runId !== undefined ? { runId } : {}),
+      });
+      console.log(
+        JSON.stringify({
+          ok: true,
+          staged: res.stagedHtmlPath,
+          receipt: res.stageReceiptPath,
+          sha256: res.receipt.sha256,
+          artifact_identity: res.receipt.artifact_identity,
+        }),
+      );
+      return 0;
+    }
+
+    case "confirm-send": {
+      const home = rest[0];
+      if (!home) usage(2);
+      const stagedPath = requireArg(rest, "--staged");
+      const confirm = requireArg(rest, "--confirm");
+      const iAmTheKeeper = rest.includes("--i-am-the-keeper");
+      const res = confirmSend(home, { stagedPath, iAmTheKeeper, confirm });
+      console.log(JSON.stringify({ ok: true, ...res }));
+      return 0;
+    }
+
+    case "record-delivery": {
+      const home = rest[0];
+      if (!home) usage(2);
+      const issue = Number(requireArg(rest, "--issue"));
+      const targetDate = requireArg(rest, "--target");
+      const sha256 = requireArg(rest, "--sha256");
+      const send_receipt = argValue(rest, "--send-receipt");
+      const platform_record = argValue(rest, "--platform-record");
+      const endpoint_confirm = argValue(rest, "--endpoint-confirm");
+      const evidencePath = argValue(rest, "--evidence");
+      const proof: DeliveryProof = {
+        ...(send_receipt !== undefined ? { send_receipt } : {}),
+        ...(platform_record !== undefined ? { platform_record } : {}),
+        ...(endpoint_confirm !== undefined ? { endpoint_confirm } : {}),
+      };
+      const res = recordDelivery(home, {
+        issue,
+        targetDate,
+        sha256,
+        proof,
+        ...(evidencePath !== undefined ? { evidencePath } : {}),
+      });
+      console.log(JSON.stringify({ ok: true, status: res.record.status, recordPath: res.recordPath }));
+      return 0;
+    }
+
+    case "audit-pii": {
+      const dir = rest[0] && !rest[0].startsWith("-") ? rest[0] : ".";
+      const denyFile = argValue(rest, "--denylist") ?? process.env["KAMI_PRESS_PII_DENYLIST"];
+      const denylist = denyFile ? loadDenylist(denyFile) : [];
+      const findings = auditDirectory(resolve(dir), { denylist });
+      if (findings.length > 0) {
+        for (const f of findings) {
+          console.error(`PII/LEAK  ${f.file}:${f.line} [${f.rule}] ${f.excerpt}`);
+        }
+        return 1;
+      }
+      console.log(`audit-pii: clean (0 findings across ${resolve(dir)})`);
+      return 0;
+    }
+
+    default:
+      console.error(`Unknown command: ${cmd}`);
+      usage(2);
+  }
+}
+
+try {
+  process.exit(main());
+} catch (error: unknown) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
+}

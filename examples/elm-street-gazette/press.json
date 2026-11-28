@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "publication": {
+    "name": "Elm Street Gazette",
+    "motto": "Elm Street shares only what neighbours brought to the porch.",
+    "language": "en",
+    "timezone": "UTC",
+    "send_time_local": "07:00",
+    "cadence": "weekly",
+    "issue_prefix": "Issue"
+  },
+  "circle": {
+    "keepers": ["mele", "dev"],
+    "members": [
+      {
+        "id": "mele",
+        "display_name": "Mele Tupou",
+        "role": "keeper",
+        "consent_tier": "auto-with-notice",
+        "allowed_scopes": ["pantry", "garden", "hours"]
+      },
+      {
+        "id": "dev",
+        "display_name": "Dev Anand",
+        "role": "co-keeper",
+        "consent_tier": "auto-with-notice",
+        "allowed_scopes": ["pantry", "hours", "rota"]
+      },
+      {
+        "id": "ruth",
+        "display_name": "Ruth Okafor",
+        "role": "successor",
+        "consent_tier": "submission-only",
+        "allowed_scopes": ["submission", "pantry"]
+      }
+    ],
+    "privacy": {
+      "require_consent_for_images": true,
+      "redline_patterns": ["CONFIDENTIAL", "APARTMENT #"]
+    }
+  },
+  "voice": {
+    "banned_phrases": ["No updates this week", "To be confirmed later"],
+    "relative_future_ban": ["tomorrow morning", "tomorrow afternoon"],
+    "social_only_hosts": ["threads.com", "threads.net", "x.com", "twitter.com"],
+    "quote_min_chars": 8
+  },
+  "design": {
+    "paper_hex": "#F4EFE4",
+    "min_contrast_ratio": 4.5,
+    "min_delta_e_recent": 0.08,
+    "reuse_after_issues": 12,
+    "palette": [
+      { "name": "Cedar Slate", "accent": "#2C5E50", "accent_deep": "#1D4037", "accent_soft": "#E5EFEA" },
+      { "name": "Cobalt Ink", "accent": "#24477A", "accent_deep": "#183155", "accent_soft": "#E6ECF5" }
+    ]
+  },
+  "sources": {
+    "cap_feeds": []
+  },
+  "delivery": {
+    "mode": "human-stage",
+    "require_three_layer_proof": true,
+    "allow_scripts": false
+  }
+}

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Community Gazette — Issue 1</title>
+  <style>
+    :root {
+      --paper: #F4EFE4;
+      --ink: #221E1A;
+      --ink-soft: #554D44;
+      --accent: #2C5E50;
+      --accent-deep: #1D4037;
+      --accent-soft: #E5EFEA;
+      --rule: rgba(34, 30, 26, 0.18);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Georgia, "Noto Serif", "PingFang TC", system-ui, -apple-system, serif;
+      line-height: 1.7;
+      -webkit-text-size-adjust: 100%;
+    }
+    .sheet {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 20px 18px 36px;
+    }
+    header.masthead {
+      border-top: 3px solid var(--accent-deep);
+      border-bottom: 1px solid var(--rule);
+      padding: 14px 0 12px;
+      margin-bottom: 22px;
+    }
+    .issue-chip {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent-deep);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    h1.paper-title {
+      margin: 8px 0 4px;
+      font-size: clamp(1.65rem, 5vw, 2.2rem);
+      line-height: 1.2;
+      color: var(--accent-deep);
+    }
+    .motto {
+      margin: 0 0 6px;
+      font-style: italic;
+      color: var(--ink-soft);
+      font-size: 0.94rem;
+    }
+    .dateline {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--ink-soft);
+    }
+    section.section-block, article.section-block {
+      margin: 0 0 26px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .section-label, .story-kicker {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    h3.story-title {
+      margin: 0 0 10px;
+      font-size: 1.32rem;
+      line-height: 1.32;
+    }
+    .has-dropcap::first-letter, .dropcap {
+      float: left;
+      font-size: 2.75rem;
+      line-height: 0.92;
+      padding-right: 8px;
+      font-weight: 700;
+      color: var(--accent-deep);
+    }
+    .literary-quote {
+      margin: 14px 0;
+      padding: 12px 16px;
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+    }
+    .source-note {
+      margin: 10px 0 0;
+      font-size: 0.85rem;
+      color: var(--ink-soft);
+      overflow-wrap: anywhere;
+    }
+    a {
+      color: var(--accent-deep);
+      text-underline-offset: 2px;
+    }
+    ul.clean-list {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+    .schedule-time {
+      font-weight: 700;
+      color: var(--accent-deep);
+    }
+    footer.colophon {
+      margin-top: 24px;
+      font-size: 0.86rem;
+      color: var(--ink-soft);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="sheet">
+    <header class="masthead">
+      <span class="issue-chip">Issue 1 · Cedar Slate</span>
+      <h1 class="paper-title">Community Gazette</h1>
+      <p class="motto">Write only what was heard; verify before advancing.</p>
+      <p class="dateline">2026-12-01 (Tuesday)</p>
+    </header>
+
+    <article class="section-block" id="lead">
+      <span class="story-kicker">Lead</span>
+      <h3 class="story-title">Lead Story Headline</h3>
+      <p class="has-dropcap"><span class="dropcap">F</span>irst lead paragraph grounded strictly in frozen issue evidence.</p>
+      <p class="source-note">Source: <a href="https://example.org/notes/lead">Community note</a></p>
+    </article>
+
+    <section class="section-block" id="second">
+      <span class="story-kicker">Submitted Piece</span>
+      <h3 class="story-title">Member Contribution</h3>
+      <blockquote class="literary-quote" data-verbatim-submission="sub-1">Verbatim contributed text goes here without silent rewording.</blockquote>
+      <p class="source-note">Shared verbatim by contributor.</p>
+    </section>
+
+    <section class="section-block" id="schedule">
+      <span class="section-label">Upcoming Schedule</span>
+      <ul class="clean-list">
+        <li><span class="schedule-time">2026-12-02 (Wednesday)</span> — Open circle review hour.</li>
+      </ul>
+    </section>
+
+    <section class="section-block" id="weather">
+      <span class="section-label">Weather &amp; Alerts</span>
+      <p class="weather-note">No active local CAP alerts at freeze time.</p>
+    </section>
+
+    <footer class="colophon">
+      <p class="motto">Write only what was heard; verify before advancing.</p>
+      <p>Prepared for named keepers under CHARTER.md · Verified before staging.</p>
+    </footer>
+  </main>
+</body>
+</html>

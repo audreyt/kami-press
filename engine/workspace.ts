@@ -1,0 +1,610 @@
+import { createHash } from "node:crypto";
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { verifyIssue } from "./gates";
+import { previousIssueArticles } from "./html_utils";
+import type {
+  DeliveryProof,
+  DeliveryRecord,
+  EvidenceAlert,
+  EvidenceBundle,
+  EvidenceItem,
+  EvidenceKind,
+  GateReport,
+  PressConfig,
+  StageReceipt,
+  TripwireSnapshot,
+} from "./types";
+
+const PACKAGE_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+
+function writeAtomic(filePath: string, content: string | Uint8Array, mode = 0o644): void {
+  mkdirSync(dirname(filePath), { recursive: true });
+  const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}`;
+  writeFileSync(tmp, content, { mode });
+  renameSync(tmp, filePath);
+}
+
+export function sha256Hex(content: string | Uint8Array): string {
+  return createHash("sha256").update(content).digest("hex");
+}
+
+function readJsonFile<T>(filePath: string): T {
+  return JSON.parse(readFileSync(filePath, "utf8")) as T;
+}
+
+export function loadPressConfig(homeDir: string): PressConfig {
+  const cfgPath = join(homeDir, "press.json");
+  if (!existsSync(cfgPath)) {
+    throw new Error(`Missing press.json in workspace: ${homeDir}`);
+  }
+  return readJsonFile<PressConfig>(cfgPath);
+}
+
+/** Initialize an isolated $KAMI_PRESS_HOME instance workspace. */
+export function initWorkspace(
+  homeDir: string,
+  options?: { name?: string; motto?: string; language?: string; cadence?: "daily" | "weekly" | "custom" },
+): { created: string[] } {
+  const root = resolve(homeDir);
+  for (const sub of ["inbox", "ledgers", "templates", "runs", ".scheduled", "sent", "archive"]) {
+    mkdirSync(join(root, sub), { recursive: true });
+  }
+
+  const created: string[] = [];
+  const templateDir = join(PACKAGE_ROOT, "templates");
+
+  const configPath = join(root, "press.json");
+  if (!existsSync(configPath)) {
+    const cfg = readJsonFile<PressConfig>(join(templateDir, "press.json"));
+    if (options?.name) cfg.publication.name = options.name;
+    if (options?.motto) cfg.publication.motto = options.motto;
+    if (options?.language) cfg.publication.language = options.language;
+    if (options?.cadence) cfg.publication.cadence = options.cadence;
+    writeAtomic(configPath, `${JSON.stringify(cfg, null, 2)}\n`);
+    created.push("press.json");
+  }
+
+  const charterPath = join(root, "CHARTER.md");
+  if (!existsSync(charterPath)) {
+    copyFileSync(join(templateDir, "charter.md"), charterPath);
+    created.push("CHARTER.md");
+  }
+
+  const baseHtmlPath = join(root, "templates", "base.html");
+  if (!existsSync(baseHtmlPath)) {
+    const starter = readFileSync(join(templateDir, "issue-starter.html"), "utf8");
+    const cfg = loadPressConfig(root);
+    const customized = starter
+      .replaceAll("Community Gazette", cfg.publication.name)
+      .replaceAll("Write only what was heard; verify before advancing.", cfg.publication.motto)
+      .replace(/<html lang="[^"]+"/u, `<html lang="${cfg.publication.language}"`);
+    writeAtomic(baseHtmlPath, customized);
+    created.push("templates/base.html");
+  }
+
+  const ledgerDefaults: Record<string, string> = {
+    "ledgers/commitments.json": "[]\n",
+    "ledgers/stories.json": "[]\n",
+    "ledgers/spent-submissions.json": "[]\n",
+    "ledgers/overrides.md": "# Override Ledger\n\nRecord date, role, what was overridden, why, and what changed.\n",
+  };
+  for (const [rel, initial] of Object.entries(ledgerDefaults)) {
+    const dst = join(root, rel);
+    if (!existsSync(dst)) {
+      writeAtomic(dst, initial);
+      created.push(rel);
+    }
+  }
+
+  return { created };
+}
+
+/** Return the highest-numbered PROVEN delivery record. Unproven dispatches never advance the issue counter. */
+export function lastProvenDelivery(homeDir: string): DeliveryRecord | null {
+  const sentDir = join(homeDir, "sent");
+  if (!existsSync(sentDir)) return null;
+  let latest: DeliveryRecord | null = null;
+  for (const name of readdirSync(sentDir).sort()) {
+    if (!name.endsWith(".delivery.json")) continue;
+    const rec = readJsonFile<DeliveryRecord>(join(sentDir, name));
+    if (rec.status !== "proven") continue;
+    if (latest === null || rec.issue > latest.issue) latest = rec;
+  }
+  return latest;
+}
+
+function parseFrontmatterNote(raw: string, filename: string): { meta: Record<string, string>; body: string } {
+  const normalized = raw.replace(/\r\n?/gu, "\n");
+  if (!normalized.startsWith("---\n")) {
+    throw new Error(`Inbox file ${filename} is missing YAML frontmatter block`);
+  }
+  const endIdx = normalized.indexOf("\n---\n", 4);
+  if (endIdx < 0) {
+    throw new Error(`Inbox file ${filename} has unterminated YAML frontmatter`);
+  }
+  const header = normalized.slice(4, endIdx);
+  const body = normalized.slice(endIdx + 5).trim();
+  const meta: Record<string, string> = {};
+  for (const line of header.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const colon = trimmed.indexOf(":");
+    if (colon <= 0) continue;
+    const key = trimmed.slice(0, colon).trim();
+    const val = trimmed.slice(colon + 1).trim().replace(/^["']|["']$/gu, "");
+    meta[key] = val;
+  }
+  return { meta, body };
+}
+
+function parseCsvList(raw: string | undefined): string[] {
+  if (!raw) return [];
+  const trimmed = raw.trim();
+  if (trimmed === "[]" || trimmed === "") return [];
+  const stripped = trimmed.replace(/^\[|\]$/gu, "");
+  return stripped
+    .split(",")
+    .map((s) => s.trim().replace(/^["']|["']$/gu, ""))
+    .filter(Boolean);
+}
+
+/**
+ * Freeze all eligible fresh/printable items from `inbox/*.md` into an immutable evidence bundle.
+ * Fails closed if an inbox item lacks a parseable `arrived_at` timestamp or cites an unknown author.
+ */
+export function collectEvidence(
+  homeDir: string,
+  options: {
+    targetDate: string;
+    runId?: string;
+    capAlerts?: EvidenceAlert[];
+    includeArchiveArticles?: boolean;
+  },
+): { bundle: EvidenceBundle; outPath: string; issue: number } {
+  const root = resolve(homeDir);
+  const config = loadPressConfig(root);
+  const prev = lastProvenDelivery(root);
+  const issue = prev ? prev.issue + 1 : 1;
+  const cutoffMs = prev ? prev.sent_at_ms : 0;
+  const runId = options.runId ?? `issue-${String(issue).padStart(3, "0")}-${options.targetDate}`;
+
+  const membersById = new Map(config.circle.members.map((m) => [m.id, m]));
+  const spentPath = join(root, "ledgers", "spent-submissions.json");
+  const spentSubmissions = new Set<string>(
+    existsSync(spentPath) ? readJsonFile<string[]>(spentPath) : [],
+  );
+
+  const inboxDir = join(root, "inbox");
+  const files = existsSync(inboxDir)
+    ? readdirSync(inboxDir)
+        .filter((f) => f.endsWith(".md"))
+        .sort()
+    : [];
+
+  const items: EvidenceItem[] = [];
+  for (const name of files) {
+    const { meta, body } = parseFrontmatterNote(readFileSync(join(inboxDir, name), "utf8"), name);
+    const source_id = meta["source_id"] || name.replace(/\.md$/u, "");
+    const author_id = meta["author_id"] || "";
+    const kind = (meta["kind"] || "message") as EvidenceKind;
+    const consent_scope = meta["consent_scope"] || "";
+    const arrivedRaw = meta["arrived_at"] || "";
+    const arrived_at_ms = Date.parse(arrivedRaw);
+
+    if (!Number.isFinite(arrived_at_ms) || arrived_at_ms < 0) {
+      throw new Error(`Inbox item ${name}: invalid or missing arrived_at timestamp`);
+    }
+    if (!consent_scope) {
+      throw new Error(`Inbox item ${name}: missing consent_scope`);
+    }
+
+    const member = membersById.get(author_id);
+    if (!member && author_id !== "external") {
+      throw new Error(`Inbox item ${name}: unknown author_id "${author_id}"`);
+    }
+
+    const explicitPrintable = meta["printable"] === "false" ? false : true;
+    const scopeAuthorized =
+      author_id === "external"
+        ? explicitPrintable
+        : member !== undefined &&
+          member.allowed_scopes.includes(consent_scope) &&
+          member.consent_tier !== "explicit-each-time" &&
+          explicitPrintable;
+
+    const fresh = arrived_at_ms > cutoffMs;
+    const verbatim_submission = meta["verbatim_submission"] === "true" || kind === "submission";
+    const links = parseCsvList(meta["links"]);
+    const media = parseCsvList(meta["media"]);
+
+    const isSpentSubmission = verbatim_submission && spentSubmissions.has(source_id);
+    const printable = scopeAuthorized && !isSpentSubmission;
+
+    items.push({
+      source_id,
+      author_id,
+      kind,
+      arrived_at_ms,
+      consent_scope,
+      fresh,
+      printable,
+      verbatim_submission,
+      text: body,
+      ...(meta["title"] ? { title: meta["title"] } : {}),
+      ...(meta["occurred_at"] ? { occurred_at: meta["occurred_at"] } : {}),
+      ...(links.length > 0 ? { links } : {}),
+      ...(media.length > 0 ? { media } : {}),
+    });
+  }
+
+  let previous_articles: string[] | undefined;
+  if (prev && options.includeArchiveArticles !== false) {
+    const prevFile = join(root, "archive", `issue-${String(prev.issue).padStart(3, "0")}-${prev.target_date}.html`);
+    if (existsSync(prevFile)) {
+      const prevHtml = readFileSync(prevFile, "utf8");
+      const parsed = previousIssueArticles(prevHtml, config.voice.social_only_hosts);
+      if (parsed.length > 0) previous_articles = parsed;
+    }
+  }
+
+  const bundle: EvidenceBundle = {
+    schema_version: 1,
+    issue,
+    target_date: options.targetDate,
+    cutoff_ms: cutoffMs,
+    frozen_at: new Date().toISOString(),
+    items,
+    alerts: options.capAlerts ?? [],
+    ...(prev ? { previous_issue: prev.issue } : {}),
+    ...(previous_articles !== undefined ? { previous_articles } : {}),
+  };
+
+  const outPath = join(root, "runs", runId, "evidence", "index.json");
+  writeAtomic(outPath, `${JSON.stringify(bundle, null, 2)}\n`);
+  return { bundle, outPath, issue };
+}
+
+function collectProtectedFiles(homeDir: string): string[] {
+  const candidates: string[] = [];
+  for (const top of ["CHARTER.md", "press.json"]) {
+    const p = join(homeDir, top);
+    if (existsSync(p)) candidates.push(top);
+  }
+  for (const dir of ["ledgers", "sent", "archive"]) {
+    const fullDir = join(homeDir, dir);
+    if (!existsSync(fullDir)) continue;
+    for (const file of readdirSync(fullDir).sort()) {
+      const rel = `${dir}/${file}`;
+      const st = lstatSync(join(homeDir, rel));
+      if (st.isFile() && !st.isSymbolicLink()) candidates.push(rel);
+    }
+  }
+  return candidates;
+}
+
+export function captureTripwire(homeDir: string): TripwireSnapshot {
+  const root = resolve(homeDir);
+  const files: Record<string, string> = {};
+  for (const rel of collectProtectedFiles(root)) {
+    files[rel] = sha256Hex(readFileSync(join(root, rel)));
+  }
+  return { captured_at: new Date().toISOString(), files };
+}
+
+export function assertTripwireIntact(homeDir: string, before: TripwireSnapshot): void {
+  const after = captureTripwire(homeDir);
+  const diffs: string[] = [];
+  for (const [rel, digest] of Object.entries(before.files)) {
+    if (!(rel in after.files)) diffs.push(`removed protected file ${rel}`);
+    else if (after.files[rel] !== digest) diffs.push(`modified protected file ${rel}`);
+  }
+  for (const rel of Object.keys(after.files)) {
+    if (!(rel in before.files)) diffs.push(`added protected file ${rel}`);
+  }
+  if (diffs.length > 0) {
+    throw new Error(`Protected workspace tripwire triggered: ${diffs.join("; ")}`);
+  }
+}
+
+export function buildTaskMarkdown(
+  config: PressConfig,
+  evidence: EvidenceBundle,
+  draftRelPath: string,
+): string {
+  const freshItems = evidence.items.filter((i) => i.fresh && i.printable);
+  const lines: string[] = [
+    `# Editorial Desk Assignment — ${config.publication.name}`,
+    "",
+    `- **Issue:** ${evidence.issue}`,
+    `- **Target Date:** ${evidence.target_date}`,
+    `- **Draft File:** \`${draftRelPath}\``,
+    `- **Freshness Cutoff (ms):** ${evidence.cutoff_ms}`,
+    `- **Fixed Motto (must match verbatim in header and footer):** ${config.publication.motto}`,
+    "",
+    "## Rules",
+    "",
+    "1. Use ONLY fresh, printable sources listed below (`evidence/index.json`).",
+    "2. Keep every quotation verbatim; never invent facts or alter quotes.",
+    "3. Keep verbatim submissions intact inside `<blockquote class=\"literary-quote\" data-verbatim-submission=\"<source_id>\">`.",
+    "4. Keep at most one dropcap, strictly on `#lead`'s first paragraph.",
+    "",
+    `## Fresh Printable Sources (${freshItems.length})`,
+    "",
+  ];
+  for (const item of freshItems) {
+    lines.push(`- \`${item.source_id}\` (${item.kind}, author \`${item.author_id}\`, scope \`${item.consent_scope}\`)${item.title ? ` — ${item.title}` : ""}`);
+  }
+  if (evidence.previous_articles && evidence.previous_articles.length > 0) {
+    lines.push(
+      "",
+      `## Previous Issue Articles (Issue ${evidence.previous_issue ?? evidence.issue - 1} — for identifying reader reactions only)`,
+      "",
+      ...evidence.previous_articles,
+    );
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+export function prepareDesk(
+  homeDir: string,
+  options: { runId: string; evidencePath?: string; templatePath?: string },
+): { deskDir: string; taskPath: string; draftPath: string; tripwirePath: string } {
+  const root = resolve(homeDir);
+  const config = loadPressConfig(root);
+  const evPath = options.evidencePath ?? join(root, "runs", options.runId, "evidence", "index.json");
+  if (!existsSync(evPath)) {
+    throw new Error(`Missing evidence bundle at ${evPath}; run collect first`);
+  }
+  const evidence = readJsonFile<EvidenceBundle>(evPath);
+  const tplPath = options.templatePath ?? join(root, "templates", "base.html");
+  const deskDir = join(root, "runs", options.runId, "desk");
+  mkdirSync(join(deskDir, "evidence"), { recursive: true });
+
+  const deskEvidencePath = join(deskDir, "evidence", "index.json");
+  copyFileSync(evPath, deskEvidencePath);
+
+  const draftName = `issue-${String(evidence.issue).padStart(3, "0")}.html`;
+  const draftPath = join(deskDir, draftName);
+  if (!existsSync(draftPath)) {
+    const baseHtml = existsSync(tplPath)
+      ? readFileSync(tplPath, "utf8")
+      : readFileSync(join(PACKAGE_ROOT, "templates", "issue-starter.html"), "utf8");
+    writeAtomic(draftPath, baseHtml);
+  }
+
+  const taskPath = join(deskDir, "TASK.md");
+  writeAtomic(taskPath, buildTaskMarkdown(config, evidence, draftName));
+
+  const tripwirePath = join(root, "runs", options.runId, "tripwire.json");
+  writeAtomic(tripwirePath, `${JSON.stringify(captureTripwire(root), null, 2)}\n`);
+
+  return { deskDir, taskPath, draftPath, tripwirePath };
+}
+
+export function loadPriorArchiveHtmls(homeDir: string): string[] {
+  const archiveDir = join(homeDir, "archive");
+  if (!existsSync(archiveDir)) return [];
+  return readdirSync(archiveDir)
+    .filter((f) => f.endsWith(".html"))
+    .sort()
+    .map((f) => readFileSync(join(archiveDir, f), "utf8"));
+}
+
+/** Verify gates + tripwire and freeze read-only (`0400`) candidate into `.scheduled/`. */
+export function stageIssue(
+  homeDir: string,
+  options: {
+    draftPath: string;
+    targetDate: string;
+    issue: number;
+    evidencePath?: string;
+    runId?: string;
+  },
+): {
+  stagedHtmlPath: string;
+  stageReceiptPath: string;
+  report: GateReport;
+  receipt: StageReceipt;
+} {
+  const root = resolve(homeDir);
+  const config = loadPressConfig(root);
+
+  if (options.runId) {
+    const tripwirePath = join(root, "runs", options.runId, "tripwire.json");
+    if (existsSync(tripwirePath)) {
+      assertTripwireIntact(root, readJsonFile<TripwireSnapshot>(tripwirePath));
+    }
+  }
+
+  const issueHtml = readFileSync(resolve(options.draftPath), "utf8");
+  const evidence = options.evidencePath
+    ? readJsonFile<EvidenceBundle>(resolve(options.evidencePath))
+    : undefined;
+  const priorHtmls = loadPriorArchiveHtmls(root);
+
+  const report = verifyIssue({
+    issueHtml,
+    config,
+    priorHtmls,
+    ...(evidence !== undefined ? { evidence } : {}),
+  });
+
+  if (!report.mayShip) {
+    throw new Error(`Cannot stage issue ${options.issue}: ${report.failures.join("; ")}`);
+  }
+
+  const padded = String(options.issue).padStart(3, "0");
+  const stagedHtmlPath = join(root, ".scheduled", `issue-${padded}-${options.targetDate}.html`);
+  const stageReceiptPath = join(root, ".scheduled", `issue-${padded}-${options.targetDate}.stage.json`);
+
+  if (existsSync(stagedHtmlPath)) {
+    chmodSync(stagedHtmlPath, 0o600);
+    rmSync(stagedHtmlPath, { force: true });
+  }
+  const bytes = Buffer.from(issueHtml, "utf8");
+  const sha256 = sha256Hex(bytes);
+  writeAtomic(stagedHtmlPath, bytes, 0o400);
+  chmodSync(stagedHtmlPath, 0o400);
+
+  const receipt: StageReceipt = {
+    schema_version: 1,
+    issue: options.issue,
+    target_date: options.targetDate,
+    sha256,
+    artifact_identity: report.artifactIdentity,
+    staged_at: new Date().toISOString(),
+    canonical_file: stagedHtmlPath,
+    bytes: bytes.length,
+  };
+  writeAtomic(stageReceiptPath, `${JSON.stringify(receipt, null, 2)}\n`, 0o600);
+
+  return { stagedHtmlPath, stageReceiptPath, report, receipt };
+}
+
+/** Multi-flag human approval gate prior to external dispatch. Stages approval only; never transmits. */
+export function confirmSend(
+  homeDir: string,
+  options: { stagedPath: string; iAmTheKeeper: boolean; confirm: string },
+): { approvalPath: string; sha256: string; issue: number; targetDate: string } {
+  const root = resolve(homeDir);
+  if (!options.iAmTheKeeper) {
+    throw new Error("Refusing send approval: --i-am-the-keeper is required");
+  }
+  const stagedPath = resolve(options.stagedPath);
+  const receiptPath = stagedPath.replace(/\.html$/u, ".stage.json");
+  if (!existsSync(stagedPath) || !existsSync(receiptPath)) {
+    throw new Error(`Missing staged artifact or receipt for ${stagedPath}`);
+  }
+  const receipt = readJsonFile<StageReceipt>(receiptPath);
+  const expectedConfirm = `SEND-ISSUE-${receipt.issue}`;
+  if (options.confirm !== expectedConfirm) {
+    throw new Error(`Refusing send approval: --confirm must equal "${expectedConfirm}"`);
+  }
+
+  const actualSha = sha256Hex(readFileSync(stagedPath));
+  if (actualSha !== receipt.sha256) {
+    throw new Error(`Refusing send approval: SHA-256 mismatch (${actualSha} !== ${receipt.sha256})`);
+  }
+
+  const deliveryPath = join(root, "sent", `issue-${String(receipt.issue).padStart(3, "0")}.delivery.json`);
+  if (existsSync(deliveryPath)) {
+    throw new Error(`Refusing duplicate send: delivery record already exists at ${deliveryPath}`);
+  }
+
+  const approvalPath = stagedPath.replace(/\.html$/u, ".approved.json");
+  writeAtomic(
+    approvalPath,
+    `${JSON.stringify(
+      {
+        schema_version: 1,
+        issue: receipt.issue,
+        target_date: receipt.target_date,
+        sha256: actualSha,
+        approved_at: new Date().toISOString(),
+        confirm: options.confirm,
+      },
+      null,
+      2,
+    )}\n`,
+    0o400,
+  );
+  return { approvalPath, sha256: actualSha, issue: receipt.issue, targetDate: receipt.target_date };
+}
+
+/**
+ * Record dispatch outcome and require 3-layer proof (when enabled) before setting `status: "proven"`
+ * and promoting into `archive/`. Unproven sends stay `sent-unproven` and do not advance issue numbering.
+ */
+export function recordDelivery(
+  homeDir: string,
+  options: {
+    issue: number;
+    targetDate: string;
+    sha256: string;
+    artifactIdentity?: string;
+    sentAt?: string;
+    proof: DeliveryProof;
+    evidencePath?: string;
+  },
+): { recordPath: string; record: DeliveryRecord } {
+  const root = resolve(homeDir);
+  const config = loadPressConfig(root);
+  const padded = String(options.issue).padStart(3, "0");
+  const recordPath = join(root, "sent", `issue-${padded}.delivery.json`);
+
+  if (existsSync(recordPath)) {
+    const existing = readJsonFile<DeliveryRecord>(recordPath);
+    if (existing.status === "proven") {
+      throw new Error(`Issue ${options.issue} already has a proven delivery record`);
+    }
+    if (existing.sha256 !== options.sha256 || existing.target_date !== options.targetDate) {
+      throw new Error(`Cannot amend unproven delivery with different sha256/target_date`);
+    }
+  }
+
+  const sentAt = options.sentAt ?? new Date().toISOString();
+  const sentAtMs = Date.parse(sentAt);
+  if (!Number.isFinite(sentAtMs)) {
+    throw new Error(`Invalid sentAt timestamp: ${sentAt}`);
+  }
+
+  const p1 = Boolean(options.proof.send_receipt?.trim());
+  const p2 = Boolean(options.proof.platform_record?.trim());
+  const p3 = Boolean(options.proof.endpoint_confirm?.trim());
+  const proven = config.delivery.require_three_layer_proof ? p1 && p2 && p3 : p1;
+
+  const proof: DeliveryProof = {
+    ...(options.proof.send_receipt?.trim() ? { send_receipt: options.proof.send_receipt.trim() } : {}),
+    ...(options.proof.platform_record?.trim() ? { platform_record: options.proof.platform_record.trim() } : {}),
+    ...(options.proof.endpoint_confirm?.trim() ? { endpoint_confirm: options.proof.endpoint_confirm.trim() } : {}),
+  };
+
+  const record: DeliveryRecord = {
+    schema_version: 1,
+    issue: options.issue,
+    target_date: options.targetDate,
+    sha256: options.sha256,
+    sent_at: sentAt,
+    sent_at_ms: sentAtMs,
+    status: proven ? "proven" : "sent-unproven",
+    proof,
+    ...(options.artifactIdentity !== undefined ? { artifact_identity: options.artifactIdentity } : {}),
+  };
+
+  writeAtomic(recordPath, `${JSON.stringify(record, null, 2)}\n`);
+
+  if (proven) {
+    const stagedHtml = join(root, ".scheduled", `issue-${padded}-${options.targetDate}.html`);
+    const archiveHtml = join(root, "archive", `issue-${padded}-${options.targetDate}.html`);
+    if (existsSync(stagedHtml) && sha256Hex(readFileSync(stagedHtml)) === options.sha256 && !existsSync(archiveHtml)) {
+      copyFileSync(stagedHtml, archiveHtml);
+    }
+    if (options.evidencePath && existsSync(options.evidencePath)) {
+      const ev = readJsonFile<EvidenceBundle>(options.evidencePath);
+      const spentPath = join(root, "ledgers", "spent-submissions.json");
+      const spent = new Set<string>(existsSync(spentPath) ? readJsonFile<string[]>(spentPath) : []);
+      for (const item of ev.items) {
+        if (item.verbatim_submission && item.fresh && item.printable) {
+          spent.add(item.source_id);
+        }
+      }
+      writeAtomic(spentPath, `${JSON.stringify([...spent].sort(), null, 2)}\n`);
+    }
+  }
+
+  return { recordPath, record };
+}

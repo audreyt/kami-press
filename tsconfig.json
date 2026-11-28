@@ -1,1 +1,25 @@
-{"compilerOptions": {"allowImportingTsExtensions": true, "esModuleInterop": true, "exactOptionalPropertyTypes": true, "lib": ["ESNext", "DOM"], "module": "Preserve", "moduleResolution": "Bundler", "noEmit": true, "resolveJsonModule": true, "skipLibCheck": true, "strict": true, "target": "ES2023", "types": ["bun"]}, "exclude": ["node_modules"], "include": ["*.ts", "kernel/**/*.ts", "test/**/*.ts"]}
+{
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "esModuleInterop": true,
+    "exactOptionalPropertyTypes": true,
+    "lib": ["ESNext", "DOM"],
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "target": "ES2023",
+    "types": ["bun"]
+  },
+  "exclude": ["node_modules"],
+  "include": [
+    "*.ts",
+    "kernel/**/*.ts",
+    "engine/**/*.ts",
+    "cli/**/*.ts",
+    "scripts/**/*.ts",
+    "test/**/*.ts"
+  ]
+}

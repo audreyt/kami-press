@@ -1,0 +1,11 @@
+# 否決與覆核紀錄（虛構示範範例）
+
+- **共同守護者：** 蔡美雅、陳大偉；接班人：林若瑜。
+- **紀錄範例：**
+  - `志工協調員` — 要求對外文章直接附上官方公告頁面連結（`https://example.org/elm-street/tw/pantry-winter-hours`），不用社群轉貼文代打。
+  - `班長` — 要求排班表預先考量接送孩子的時段，側門增設便箱。
+- **本機驗證：**
+  ```sh
+  bun cli/kami-press.ts verify examples/elm-street-gazette-zh-tw examples/elm-street-gazette-zh-tw/issue-001.html \
+    --evidence examples/elm-street-gazette-zh-tw/evidence/index.json
+  ```

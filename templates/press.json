@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "publication": {
+    "name": "Community Gazette",
+    "motto": "Write only what was heard; verify before advancing.",
+    "language": "en",
+    "timezone": "UTC",
+    "send_time_local": "07:00",
+    "cadence": "weekly",
+    "issue_prefix": "Issue"
+  },
+  "circle": {
+    "keepers": ["keeper-primary", "keeper-backup"],
+    "members": [
+      {
+        "id": "keeper-primary",
+        "display_name": "Alex",
+        "role": "keeper",
+        "consent_tier": "auto-with-notice",
+        "allowed_scopes": ["community", "garden", "submission"]
+      },
+      {
+        "id": "keeper-backup",
+        "display_name": "Sam",
+        "role": "co-keeper",
+        "consent_tier": "submission-only",
+        "allowed_scopes": ["submission", "garden"]
+      }
+    ],
+    "privacy": {
+      "require_consent_for_images": true,
+      "redline_patterns": ["CONFIDENTIAL", "DO NOT PRINT"]
+    }
+  },
+  "voice": {
+    "banned_phrases": ["To be updated", "No news today"],
+    "relative_future_ban": ["tomorrow morning", "tomorrow evening"],
+    "social_only_hosts": ["threads.com", "threads.net", "x.com", "twitter.com", "bsky.app"],
+    "quote_min_chars": 8
+  },
+  "design": {
+    "paper_hex": "#F4EFE4",
+    "min_contrast_ratio": 4.5,
+    "min_delta_e_recent": 0.08,
+    "reuse_after_issues": 12,
+    "palette": [
+      { "name": "Cedar Slate", "accent": "#2C5E50", "accent_deep": "#1D4037", "accent_soft": "#E5EFEA" },
+      { "name": "Cobalt Ink", "accent": "#24477A", "accent_deep": "#183155", "accent_soft": "#E6ECF5" },
+      { "name": "Plum Bark", "accent": "#66375E", "accent_deep": "#472441", "accent_soft": "#F1E9F0" },
+      { "name": "Ochre Earth", "accent": "#7A5218", "accent_deep": "#56380F", "accent_soft": "#F5EDE1" }
+    ]
+  },
+  "sources": {
+    "cap_feeds": []
+  },
+  "delivery": {
+    "mode": "human-stage",
+    "require_three_layer_proof": true,
+    "allow_scripts": false
+  }
+}

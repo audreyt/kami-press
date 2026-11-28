@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elm Street Gazette — Issue 1</title>
+  <style>
+    :root {
+      --paper: #F4EFE4;
+      --ink: #221E1A;
+      --ink-soft: #554D44;
+      --accent: #2C5E50;
+      --accent-deep: #1D4037;
+      --accent-soft: #E5EFEA;
+      --rule: rgba(34, 30, 26, 0.18);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Georgia, "Noto Serif", system-ui, -apple-system, serif;
+      line-height: 1.7;
+    }
+    .sheet { max-width: 700px; margin: 0 auto; padding: 20px 18px 34px; }
+    header.masthead {
+      border-top: 3px solid var(--accent-deep);
+      border-bottom: 1px solid var(--rule);
+      padding: 14px 0 12px;
+      margin-bottom: 22px;
+    }
+    .issue-chip {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent-deep);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    h1.paper-title { margin: 8px 0 4px; font-size: clamp(1.6rem, 5vw, 2.15rem); color: var(--accent-deep); }
+    .motto { margin: 0 0 6px; font-style: italic; color: var(--ink-soft); font-size: 0.94rem; }
+    .dateline { margin: 0; font-size: 0.85rem; color: var(--ink-soft); }
+    section.section-block, article.section-block {
+      margin: 0 0 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .section-label, .story-kicker {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    h3.story-title { margin: 0 0 10px; font-size: 1.3rem; line-height: 1.32; }
+    .has-dropcap::first-letter, .dropcap {
+      float: left;
+      font-size: 2.65rem;
+      line-height: 0.92;
+      padding-right: 8px;
+      font-weight: 700;
+      color: var(--accent-deep);
+    }
+    .literary-quote {
+      margin: 14px 0;
+      padding: 12px 16px;
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+    }
+    .source-note { margin: 10px 0 0; font-size: 0.85rem; color: var(--ink-soft); overflow-wrap: anywhere; }
+    a { color: var(--accent-deep); }
+    .schedule-time { font-weight: 700; color: var(--accent-deep); }
+    footer.colophon { margin-top: 24px; font-size: 0.86rem; color: var(--ink-soft); }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="sheet">
+    <header class="masthead">
+      <span class="issue-chip">Issue 1 · Cedar Slate</span>
+      <h1 class="paper-title">Elm Street Gazette</h1>
+      <p class="motto">Elm Street shares only what neighbours brought to the porch.</p>
+      <p class="dateline">2026-12-01 (Tuesday)</p>
+    </header>
+
+    <article class="section-block" id="lead">
+      <span class="story-kicker">Porch Garden</span>
+      <h3 class="story-title">Morning Watering Moves Earlier for Winter Sun</h3>
+      <p class="has-dropcap"><span class="dropcap">M</span>ele Tupou wrote on the porch whiteboard that "Watering shifts to 06:30 on Saturdays so the beds dry before noon."</p>
+      <p>Dev Anand also updated the pantry notice: "Saturday pantry hours run from 09:00 to 13:00 through February," leaving extra crates by the side door for families doing school pick-ups.</p>
+      <p class="source-note">Source: Porch board (scope: garden, hours) · <a href="https://example.org/elm-street/pantry-winter-hours">Pantry winter hours notice</a>.</p>
+    </article>
+
+    <section class="section-block" id="second">
+      <span class="story-kicker">Submitted Verse</span>
+      <h3 class="story-title">Late Autumn Kettle — Ruth Okafor</h3>
+      <blockquote class="literary-quote" data-verbatim-submission="elm-20261201-poem">Frost on the porch rail / waits until the kettle hums / then turns into mist.</blockquote>
+      <p class="source-note">Printed verbatim by Ruth Okafor's submission consent.</p>
+    </section>
+
+    <section class="section-block" id="schedule">
+      <span class="section-label">Porch Calendar</span>
+      <ul>
+        <li><span class="schedule-time">2026-12-05 (Saturday)</span> — Pantry open 09:00–13:00; watering starts at 06:30.</li>
+        <li><span class="schedule-time">2026-12-06 (Sunday)</span> — Weekly delivery review with keepers Mele Tupou and Dev Anand.</li>
+      </ul>
+    </section>
+
+    <footer class="colophon">
+      <p class="motto">Elm Street shares only what neighbours brought to the porch.</p>
+      <p>Fictional example issue · Verified locally by kami-press gates before staging.</p>
+    </footer>
+  </main>
+</body>
+</html>
