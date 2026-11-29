@@ -29,7 +29,7 @@
     ],
     "privacy": {
       "require_consent_for_images": true,
-      "redline_patterns": ["CONFIDENTIAL", "DO NOT PRINT"]
+      "blocked_patterns": ["CONFIDENTIAL", "DO NOT PRINT"]
     }
   },
   "voice": {

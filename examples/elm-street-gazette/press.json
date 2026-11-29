@@ -36,7 +36,7 @@
     ],
     "privacy": {
       "require_consent_for_images": true,
-      "redline_patterns": ["CONFIDENTIAL", "APARTMENT #"]
+      "blocked_patterns": ["CONFIDENTIAL", "APARTMENT #"]
     }
   },
   "voice": {

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "publication": {
-    "name": "榆樹街小報",
+    "name": "榆樹街報",
     "motto": "榆樹街只刊鄰居親口帶來騎樓的事。",
     "language": "zh-Hant",
     "timezone": "UTC",
@@ -36,7 +36,7 @@
     ],
     "privacy": {
       "require_consent_for_images": true,
-      "redline_patterns": ["切勿轉傳", "門牌號碼"]
+      "blocked_patterns": ["切勿轉傳", "門牌號碼"]
     }
   },
   "voice": {

@@ -26,7 +26,7 @@ import type {
   GateReport,
   PressConfig,
   StageReceipt,
-  TripwireSnapshot,
+  IntegritySeal,
 } from "./types";
 
 const PACKAGE_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -309,7 +309,7 @@ function collectProtectedFiles(homeDir: string): string[] {
   return candidates;
 }
 
-export function captureTripwire(homeDir: string): TripwireSnapshot {
+export function captureIntegritySeal(homeDir: string): IntegritySeal {
   const root = resolve(homeDir);
   const files: Record<string, string> = {};
   for (const rel of collectProtectedFiles(root)) {
@@ -318,8 +318,8 @@ export function captureTripwire(homeDir: string): TripwireSnapshot {
   return { captured_at: new Date().toISOString(), files };
 }
 
-export function assertTripwireIntact(homeDir: string, before: TripwireSnapshot): void {
-  const after = captureTripwire(homeDir);
+export function assertIntegritySealIntact(homeDir: string, before: IntegritySeal): void {
+  const after = captureIntegritySeal(homeDir);
   const diffs: string[] = [];
   for (const [rel, digest] of Object.entries(before.files)) {
     if (!(rel in after.files)) diffs.push(`removed protected file ${rel}`);
@@ -329,17 +329,17 @@ export function assertTripwireIntact(homeDir: string, before: TripwireSnapshot):
     if (!(rel in before.files)) diffs.push(`added protected file ${rel}`);
   }
   if (diffs.length > 0) {
-    throw new Error(`Protected workspace tripwire triggered: ${diffs.join("; ")}`);
+    throw new Error(`Protected workspace integrity seal broken: ${diffs.join("; ")}`);
   }
 }
 
-export function assertRunTripwire(homeDir: string, runId: string): void {
+export function assertRunSeal(homeDir: string, runId: string): void {
   const root = resolve(homeDir);
-  const tripwirePath = join(root, "runs", runId, "tripwire.json");
-  if (!existsSync(tripwirePath)) {
-    throw new Error(`Missing tripwire snapshot for run "${runId}" at ${tripwirePath}; run desk first`);
+  const sealPath = join(root, "runs", runId, "seal.json");
+  if (!existsSync(sealPath)) {
+    throw new Error(`Missing integrity seal for run "${runId}" at ${sealPath}; run desk first`);
   }
-  assertTripwireIntact(root, readJsonFile<TripwireSnapshot>(tripwirePath));
+  assertIntegritySealIntact(root, readJsonFile<IntegritySeal>(sealPath));
 }
 
 export function buildTaskMarkdown(
@@ -386,7 +386,7 @@ export function buildTaskMarkdown(
 export function prepareDesk(
   homeDir: string,
   options: { runId: string; evidencePath?: string; templatePath?: string },
-): { deskDir: string; taskPath: string; draftPath: string; tripwirePath: string } {
+): { deskDir: string; taskPath: string; draftPath: string; sealPath: string } {
   const root = resolve(homeDir);
   const config = loadPressConfig(root);
   const evPath = options.evidencePath ?? join(root, "runs", options.runId, "evidence", "index.json");
@@ -413,10 +413,10 @@ export function prepareDesk(
   const taskPath = join(deskDir, "TASK.md");
   writeAtomic(taskPath, buildTaskMarkdown(config, evidence, draftName));
 
-  const tripwirePath = join(root, "runs", options.runId, "tripwire.json");
-  writeAtomic(tripwirePath, `${JSON.stringify(captureTripwire(root), null, 2)}\n`);
+  const sealPath = join(root, "runs", options.runId, "seal.json");
+  writeAtomic(sealPath, `${JSON.stringify(captureIntegritySeal(root), null, 2)}\n`);
 
-  return { deskDir, taskPath, draftPath, tripwirePath };
+  return { deskDir, taskPath, draftPath, sealPath };
 }
 
 export function loadPriorArchiveHtmls(homeDir: string): string[] {
@@ -428,7 +428,7 @@ export function loadPriorArchiveHtmls(homeDir: string): string[] {
     .map((f) => readFileSync(join(archiveDir, f), "utf8"));
 }
 
-/** Verify gates + tripwire and freeze read-only (`0400`) candidate into `.scheduled/`. */
+/** Verify gates + integrity seal and freeze read-only (`0400`) candidate into `.scheduled/`. */
 export function stageIssue(
   homeDir: string,
   options: {
@@ -458,7 +458,7 @@ export function stageIssue(
   const config = loadPressConfig(root);
 
   if (options.runId !== undefined) {
-    assertRunTripwire(root, options.runId);
+    assertRunSeal(root, options.runId);
   }
 
   const issueHtml = readFileSync(resolve(options.draftPath), "utf8");

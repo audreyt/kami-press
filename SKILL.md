@@ -1,7 +1,7 @@
 ---
 name: kami-press
 version: 0.2.0
-description: Portable, zero-PII community and family periodical press powered by a formally verified Bend shipping kernel. Works across zero-code chat assistants (Muse, Grok Bot, ChatGPT/Claude Projects), coding/agent CLIs (OpenClaw, Hermes Agent, OpenCode, Pi), and autonomous servers. Use when a bounded circle wants a shared single-sheet periodical; for personalized per-recipient letters with an individual aside, use kami-paper.
+description: Portable, zero-PII community and family periodical press powered by a formally verified Bend shipping kernel. Works across zero-code chat assistants (Muse, Grok Bot, ChatGPT/Claude Projects), coding/agent CLIs (OpenClaw, Hermes Agent, OpenCode, Pi), and autonomous servers. Use when a bounded circle wants a shared single-sheet periodical; for personalised per-recipient letters with an individual aside, use kami-paper.
 ---
 
 # kami-press: Portable Periodical Press for Known Circles
@@ -10,7 +10,7 @@ description: Portable, zero-PII community and family periodical press powered by
 
 **kami-press** turns small-circle notes, group messages, public links, calendar items, and official alerts into a calm, mobile-first, single-file HTML periodical without inventing facts, stretching consent, reusing yesterday's quotes silently, or losing delivery accountability.
 
-Its shipping state machine (`kernel/press_kernel.bend`) is formally proved in [Bend](https://bend-lang.com) and compiled to offline JavaScript (`kernel/press_kernel.generated.mjs`). Decisions over review blockers, repair loop termination, and finalization attestation live in that proved kernel, not in an LLM prompt.
+Its shipping state machine (`kernel/press_kernel.bend`) is formally proved in [Bend](https://bend-lang.com) and compiled to offline JavaScript (`kernel/press_kernel.generated.mjs`). Decisions over review blockers, repair loop termination, and finalisation attestation live in that proved kernel, not in an LLM prompt.
 
 ---
 
@@ -19,7 +19,7 @@ Its shipping state machine (`kernel/press_kernel.bend`) is formally proved in [B
 | Need | Use | Why |
 |---|---|---|
 | One shared periodical sheet read identically by everyone in a family, neighbourhood, club, or classroom | **kami-press** (this skill) | One shared issue HTML (`1 -> N` shared edition), provenance & quote gates, single-accent rotation, delivery proof |
-| Recurring letter with a shared opening plus a personalized per-recipient `<aside class="for-you">` and counterfactual attribution | **`kami-paper`** | Enforces identical shared folds outside the declared personal block and Five Rights reply handling |
+| Recurring letter with a shared opening plus a personalised per-recipient `<aside class="for-you">` and counterfactual attribution | **`kami-paper`** | Enforces identical shared folds outside the declared personal block and Five Rights reply handling |
 | Broadcast newsletter, growth funnel, or anonymous public subscriber list | *Not this skill* | Refuses subscriber profiling and ungrounded copy |
 
 ---
@@ -35,7 +35,7 @@ Start at the lightest tier that meets your harm model:
 
 2. **Tier 1 — Portable Agent Skill (`OpenClaw`, `Hermes Agent`, `OpenCode`, `Pi`, `Codex`, `Claude Code`)**
    - Uses the included TypeScript engine + `kami-press` CLI operating strictly inside an external `$KAMI_PRESS_HOME` workspace directory (never inside the skill repo).
-   - Freezes an `evidence/index.json` bundle, creates a sandboxed editorial desk with a protected-state tripwire, runs deterministic static + provenance + Bend-kernel gates, stages a read-only (`0400`) snapshot, requires multi-flag human approval before send, and advances issue numbers **only** on proven delivery.
+   - Freezes an `evidence/index.json` bundle, creates a sandboxed editorial desk with a protected-state integrity seal, runs deterministic static + provenance + Bend-kernel gates, stages a read-only (`0400`) snapshot, requires multi-flag human approval before send, and advances issue numbers **only** on proven delivery.
 
 3. **Tier 2 — Always-On Autonomous Server**
    - Adds scheduled intake with WAL-safe SQLite snapshot stability checks and torn-snapshot retries (`engine/sqlite_snapshot.ts`), standard **CAP 1.2** XML regional alert feeds with fail-closed fallback (`engine/cap_alerts.ts`), headless multi-width browser geometry checks (`emitBrowserGateScript`), and 3-layer delivery verification (`sent/*.delivery.json`).
@@ -59,7 +59,7 @@ Before collecting material or setting up any schedule, the circle answers four q
 
 ### 3. Separation of Roles (*Writer != Reviewer != Sender*)
 - **Collector (`collect`)** freezes immutable evidence after the last *proven* delivery timestamp.
-- **Writer (`desk`)** edits only the candidate HTML in an isolated desk directory with a protected-state tripwire guarding charters, consent ledgers, and prior issues.
+- **Writer (`desk`)** edits only the candidate HTML in an isolated desk directory with a protected-state integrity seal guarding charters, consent ledgers, and prior issues.
 - **Reviewer (`verify` + Bend `kernel/`)** checks provenance, verbatim quotes, media EXIF/XMP scrub, WCAG contrast, accent rotation, and calendar weekday alignment against the masthead date without rewriting writer prose on the fly.
 - **Sender (`stage` -> `confirm-send` -> `record-delivery`)** freezes `0400` bytes by SHA-256 and never edits issue prose or advances the issue counter without delivery proof.
 
@@ -67,7 +67,7 @@ Before collecting material or setting up any schedule, the circle answers four q
 | Boundary | Requested in Prompt (`SKILL.md` / Chat) | Enforced by Software (`engine/` + `kernel/`) | Kept by People (Keepers) |
 |---|---|---|---|
 | Sourcing & quotes | Stay inside pasted/frozen evidence | Exact substring + consent + freshness gates | Answer overrides & disputes |
-| Ledger & charter integrity | Do not modify prior issues or ledgers | Protected-state tripwire refuses tampered runs | Review `CHARTER.md` & `overrides.md` |
+| Ledger & charter integrity | Do not modify prior issues or ledgers | Protected-state integrity seal refuses altered runs | Review `CHARTER.md` & `overrides.md` |
 | Delivery safety | Ask before sending | Multi-flag `--confirm SEND-ISSUE-N` + SHA match; `0400` freeze; no network send inside CLI | Verify external platform receipt & hold the off-switch |
 
 ---
@@ -80,16 +80,16 @@ Never store rosters, inbox items, archives, or secrets inside `/path/to/kami-pre
 # Invoke via `bun cli/kami-press.ts` from a clone, or `bun link` once to put `kami-press` on PATH.
 export KAMI_PRESS_HOME="$HOME/press-data/elm-street"
 
-# 1. Initialize workspace (press.json, CHARTER.md, templates/, inbox/, ledgers/)
+# 1. Initialise workspace (press.json, CHARTER.md, templates/, inbox/, ledgers/)
 kami-press init "$KAMI_PRESS_HOME" --name "Elm Street Gazette"
 
 # 2. Freeze fresh, consented evidence since last PROVEN delivery
 kami-press collect "$KAMI_PRESS_HOME" --target 2026-12-01 --run run-001
 
-# 3. Prepare isolated editor desk + protected-state tripwire
+# 3. Prepare isolated editor desk + protected-state integrity seal
 kami-press desk "$KAMI_PRESS_HOME" --run run-001
 
-# 4. Run static, provenance, media, accent, tripwire, and Bend-kernel verification
+# 4. Run static, provenance, media, accent, integrity-seal, and Bend-kernel verification
 kami-press verify "$KAMI_PRESS_HOME" "$KAMI_PRESS_HOME/runs/run-001/desk/issue-001.html" \
   --run run-001
 

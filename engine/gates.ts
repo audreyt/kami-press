@@ -91,7 +91,7 @@ export function verifyIssue(options: {
   for (const colorCheck of checkAccentPolicy(issueHtml, priorHtmls, config.design)) checks.push(colorCheck);
 
   addListCheck(checks, "schedule weekdays align with calendar dates", checkCalendarWeekdays(issueHtml));
-  addListCheck(checks, "privacy redlines and banned phrasing clear", checkPrivacyAndBannedCopy(issueHtml, config));
+  addListCheck(checks, "privacy boundaries and banned phrasing clear", checkPrivacyAndBannedCopy(issueHtml, config));
 
   if (evidence) {
     addListCheck(checks, "verbatim quotes, consent, and link provenance", checkProvenance(issueHtml, evidence, config));

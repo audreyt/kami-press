@@ -149,9 +149,9 @@ export function checkPrivacyAndBannedCopy(html: string, config: PressConfig): st
     }
   }
 
-  for (const pattern of config.circle.privacy.redline_patterns) {
+  for (const pattern of config.circle.privacy.blocked_patterns) {
     if (pattern && new RegExp(pattern, "iu").test(text)) {
-      problems.push(`privacy redline matched: ${pattern}`);
+      problems.push(`privacy boundary pattern matched: ${pattern}`);
     }
   }
 

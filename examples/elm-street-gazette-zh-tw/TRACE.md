@@ -2,7 +2,7 @@
 
 - **共同守護者：** 蔡美雅、陳大偉；接班人：林若瑜。
 - **紀錄範例：**
-  - `志工協調員` — 要求對外文章直接附上官方公告頁面連結（`https://example.org/elm-street/tw/pantry-winter-hours`），不用社群轉貼文代打。
+  - `志工協調員` — 要求對外文章直接附上官方公告頁面連結（`https://example.org/elm-street/tw/pantry-winter-hours`），不以社群轉貼文代替。
   - `班長` — 要求排班表預先考量接送孩子的時段，側門增設便箱。
 - **本機驗證：**
   ```sh

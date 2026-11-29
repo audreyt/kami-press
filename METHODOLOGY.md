@@ -1,6 +1,6 @@
 # Periodical Press Methodology
 
-*Abstracted editorial doctrine for family gazettes, neighbourhood bulletins, classroom weeklies, and community digests. Principles travel unchanged; language, layout grid, colour palette, and cadence adapt to your circle.*
+*Abstracted editorial handbook for family gazettes, neighbourhood bulletins, classroom weeklies, and community digests. Principles travel unchanged; language, layout grid, colour palette, and cadence adapt to your circle.*
 
 ---
 
@@ -64,9 +64,9 @@ Street addresses, apartment floors, personal phone numbers, government IDs, unco
 Core principle: **Writers do not approve; reviewers do not rewrite; senders do not edit.**
 
 1. **Freeze Evidence (`collect`):** Snapshot fresh, consented sources after the last *proven* delivery timestamp.
-2. **Isolate Desk (`desk`):** Copy only the current bundle and template into a sandboxed desk protected by a file-integrity tripwire over governance files and ledgers.
+2. **Isolate Desk (`desk`):** Copy only the current bundle and template into a sandboxed desk protected by a tamper-evident integrity seal over governance files and ledgers.
 3. **Verify Separately (`verify`):** Run deterministic static, provenance, colour, metadata, and optional multi-width browser checks before calling an independent reviewer model or human checklist. Never merge writer and reviewer context when checking facts.
-4. **Gate Shipping Decisions in Verified Logic (`kernel/`):** Every repair budget, blocker escalation, and finalization attestation passes through the Bend-proved kernel (`mayFinalize`).
+4. **Gate Shipping Decisions in Verified Logic (`kernel/`):** Every repair budget, blocker escalation, and finalisation attestation passes through the Bend-proved kernel (`mayFinalize`).
 5. **Re-check Late Updates Before Freeze:** Re-poll time-critical alerts (such as weather warnings) shortly before the send window; if an update arrives, re-gate and atomically replace the frozen snapshot before dispatch.
 
 ---

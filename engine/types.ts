@@ -54,7 +54,7 @@ export interface PressConfig {
     members: CircleMember[];
     privacy: {
       require_consent_for_images: boolean;
-      redline_patterns: string[];
+      blocked_patterns: string[];
     };
   };
   voice: {
@@ -68,7 +68,7 @@ export interface PressConfig {
     cap_feeds?: CapFeedConfig[];
   };
   delivery: {
-    mode: "human-stage" | "armed-cron";
+    mode: "human-stage" | "scheduled-cron";
     require_three_layer_proof: boolean;
     allow_scripts: boolean;
   };
@@ -184,7 +184,7 @@ export interface StageReceipt {
   bytes: number;
 }
 
-export interface TripwireSnapshot {
+export interface IntegritySeal {
   captured_at: string;
   files: Record<string, string>;
 }

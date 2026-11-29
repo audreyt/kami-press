@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { verifyIssue } from "../engine/gates";
 import type { DeliveryProof, EvidenceBundle } from "../engine/types";
 import {
-  assertRunTripwire,
+  assertRunSeal,
   collectEvidence,
   confirmSend,
   initWorkspace,
@@ -124,7 +124,7 @@ function main(): number {
       const homeRoot = resolve(home);
       const runId = argValue(rest, "--run");
       if (runId !== undefined) {
-        assertRunTripwire(homeRoot, runId);
+        assertRunSeal(homeRoot, runId);
       }
       const explicitEvPath = argValue(rest, "--evidence");
       if (explicitEvPath && !existsSync(resolve(explicitEvPath))) {

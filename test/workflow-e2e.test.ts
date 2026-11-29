@@ -89,7 +89,7 @@ describe("end-to-end kami-press workflow and worked example", () => {
     }
   });
 
-  test("full lifecycle enforces tripwire, 0400 staging, multi-flag confirm, and 3-layer delivery advance", () => {
+  test("full lifecycle enforces integrity seal, 0400 staging, multi-flag confirm, and 3-layer delivery advance", () => {
     const home = mkdtempSync(join(tmpdir(), "kami-press-e2e-"));
     try {
       initWorkspace(home, {
@@ -149,7 +149,7 @@ describe("end-to-end kami-press workflow and worked example", () => {
         .replace("2026-12-02 (Wednesday)", "2026-12-02 (Wednesday)");
       writeFileSync(desk1.draftPath, validDraft);
 
-      // Tampering protected CHARTER.md trips stageIssue tripwire guard
+      // Modifying protected CHARTER.md breaks stageIssue integrity seal
       const charterOrig = readFileSync(join(home, "CHARTER.md"), "utf8");
       writeFileSync(join(home, "CHARTER.md"), `${charterOrig}\n# unexpected edit\n`);
       expect(() =>
@@ -160,7 +160,7 @@ describe("end-to-end kami-press workflow and worked example", () => {
           evidencePath: col1.outPath,
           runId: "r1",
         }),
-      ).toThrow(/tripwire triggered/);
+      ).toThrow(/integrity seal broken/);
       writeFileSync(join(home, "CHARTER.md"), charterOrig);
 
       const staged = stageIssue(home, {
@@ -232,7 +232,7 @@ describe("end-to-end kami-press workflow and worked example", () => {
     }
   });
 
-  test("enforces consent tiers, fail-closed stage/delivery monotonicity, and CLI verify --run tripwire", () => {
+  test("enforces consent tiers, fail-closed stage/delivery monotonicity, and CLI verify --run integrity seal", () => {
     const cliPath = join(REPO_ROOT, "cli", "kami-press.ts");
     const home = mkdtempSync(join(tmpdir(), "kami-press-guards-"));
     try {
@@ -329,7 +329,7 @@ describe("end-to-end kami-press workflow and worked example", () => {
         );
       writeFileSync(desk.draftPath, validDraft);
 
-      // stageIssue fail-closed checks: missing evidence, non-sequential issue, bogus run tripwire
+      // stageIssue fail-closed checks: missing evidence, non-sequential issue, bogus run seal
       expect(() =>
         stageIssue(home, {
           draftPath: desk.draftPath,
@@ -356,7 +356,7 @@ describe("end-to-end kami-press workflow and worked example", () => {
           evidencePath: col.outPath,
           runId: "typo-run",
         }),
-      ).toThrow(/Missing tripwire snapshot/);
+      ).toThrow(/Missing integrity seal/);
 
       // recordDelivery refuses skipping issue 1
       expect(() =>
@@ -368,15 +368,15 @@ describe("end-to-end kami-press workflow and worked example", () => {
         }),
       ).toThrow(/expected next issue 1/);
 
-      // CLI verify --run detects tampered CHARTER.md and exits 1
+      // CLI verify --run detects modified CHARTER.md and exits 1
       const charterPath = join(home, "CHARTER.md");
-      writeFileSync(charterPath, `${readFileSync(charterPath, "utf8")}\n# tampered\n`);
+      writeFileSync(charterPath, `${readFileSync(charterPath, "utf8")}\n# modified\n`);
       const tamperedVerify = Bun.spawnSync([process.execPath, cliPath, "verify", home, desk.draftPath, "--run", "r1"], {
         stdout: "pipe",
         stderr: "pipe",
       });
       expect(tamperedVerify.exitCode).toBe(1);
-      expect(tamperedVerify.stderr.toString("utf8")).toContain("tripwire triggered");
+      expect(tamperedVerify.stderr.toString("utf8")).toContain("integrity seal broken");
     } finally {
       rmSync(home, { recursive: true, force: true });
     }

@@ -18,13 +18,13 @@ Designed so any group — from two keepers using **Muse** or **Grok Bot** in a p
 2. **Tier 1 — Portable Agent Skill & CLI:** Follow [`SKILL.md`](SKILL.md) and drive `kami-press init | collect | desk | verify | stage | confirm-send | record-delivery` against an external `$KAMI_PRESS_HOME`.
 3. **Tier 2 — Always-On Autonomous Server:** Combine WAL-safe SQLite snapshot retries (`engine/sqlite_snapshot.ts`), standard CAP 1.2 alert feeds (`engine/cap_alerts.ts`), the multi-width headless browser gate (`emitBrowserGateScript`), and automated Bend-kernel verification loops.
 
-For *personalized per-recipient relational letters* (identical shared layers plus a labelled `<aside class="for-you">`), see sibling skill **`kami-paper`**. See [`docs/civic-ai-integration.md`](docs/civic-ai-integration.md) for how both sit on [`civic.ai/kami`](https://civic.ai/kami/).
+For *personalised per-recipient relational letters* (identical shared layers plus a labelled `<aside class="for-you">`), see sibling skill **`kami-paper`**. See [`docs/civic-ai-integration.md`](docs/civic-ai-integration.md) for how both sit on [`civic.ai/kami`](https://civic.ai/kami/).
 
 ---
 
 ## Repository Layout
 
-- `SKILL.md`, `METHODOLOGY.md`, `METHODOLOGY.zh-TW.md` — portable charter, three laws of sourcing, role separation, and Ten Rules / 十條軍規.
+- `SKILL.md`, `METHODOLOGY.md`, `METHODOLOGY.zh-TW.md` — portable charter, three laws of sourcing, role separation, and Ten Rules / 十條守則.
 - `prompts/` — Tier 0 standing instructions (`chat-project.en.md`, `chat-project.zh-TW.md`).
 - `schemas/` & `templates/` — Draft 2020-12 schemas (`press`, `evidence`, `delivery`) and zero-JS HTML starter.
 - `kernel/` + `LAWS.bend` + `PROOF.bend` + `bend-kernel.ts` — Bend-proved shipping decision state machine and offline byte-identity compiler gate.

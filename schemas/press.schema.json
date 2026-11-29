@@ -59,10 +59,10 @@
         "privacy": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["require_consent_for_images", "redline_patterns"],
+          "required": ["require_consent_for_images", "blocked_patterns"],
           "properties": {
             "require_consent_for_images": { "type": "boolean" },
-            "redline_patterns": {
+            "blocked_patterns": {
               "type": "array",
               "items": { "type": "string", "minLength": 1 }
             }
@@ -134,7 +134,7 @@
       "additionalProperties": false,
       "required": ["mode", "require_three_layer_proof", "allow_scripts"],
       "properties": {
-        "mode": { "enum": ["human-stage", "armed-cron"] },
+        "mode": { "enum": ["human-stage", "scheduled-cron"] },
         "require_three_layer_proof": { "type": "boolean" },
         "allow_scripts": { "type": "boolean" }
       }

@@ -100,7 +100,7 @@ describe("html structure, dropcap, calendar weekdays & previous articles", () =>
   });
 });
 
-describe("provenance, verbatim submissions & privacy redlines", () => {
+describe("provenance, verbatim submissions & privacy boundaries", () => {
   const evidence: EvidenceBundle = {
     schema_version: 1,
     issue: 1,
