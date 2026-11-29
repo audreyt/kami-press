@@ -77,26 +77,25 @@ Before collecting material or setting up any schedule, the circle answers four q
 Never store rosters, inbox items, archives, or secrets inside `/path/to/kami-press`. Point `KAMI_PRESS_HOME` (or pass the directory path) to an instance workspace outside the skill repository:
 
 ```sh
+# Invoke via `bun cli/kami-press.ts` from a clone, or `bun link` once to put `kami-press` on PATH.
 export KAMI_PRESS_HOME="$HOME/press-data/elm-street"
 
 # 1. Initialize workspace (press.json, CHARTER.md, templates/, inbox/, ledgers/)
 kami-press init "$KAMI_PRESS_HOME" --name "Elm Street Gazette"
 
 # 2. Freeze fresh, consented evidence since last PROVEN delivery
-kami-press collect "$KAMI_PRESS_HOME" --target 2026-12-01
+kami-press collect "$KAMI_PRESS_HOME" --target 2026-12-01 --run run-001
 
 # 3. Prepare isolated editor desk + protected-state tripwire
 kami-press desk "$KAMI_PRESS_HOME" --run run-001
 
-# 4. Run static, provenance, media, accent, and Bend-kernel verification
-kami-press verify "$KAMI_PRESS_HOME" "$KAMI_PRESS_HOME/runs/run-001/desk/candidate.html" \
-  --run run-001 \
-  --evidence "$KAMI_PRESS_HOME/runs/run-001/evidence/index.json"
+# 4. Run static, provenance, media, accent, tripwire, and Bend-kernel verification
+kami-press verify "$KAMI_PRESS_HOME" "$KAMI_PRESS_HOME/runs/run-001/desk/issue-001.html" \
+  --run run-001
 
 # 5. Freeze read-only (0400) candidate once verify passes cleanly
-kami-press stage "$KAMI_PRESS_HOME" "$KAMI_PRESS_HOME/runs/run-001/desk/candidate.html" \
+kami-press stage "$KAMI_PRESS_HOME" "$KAMI_PRESS_HOME/runs/run-001/desk/issue-001.html" \
   --run run-001 \
-  --evidence "$KAMI_PRESS_HOME/runs/run-001/evidence/index.json" \
   --target 2026-12-01 --issue 1
 
 # 6. Human keeper explicitly confirms send hash & issue number (still stages approval only)

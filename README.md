@@ -38,9 +38,11 @@ For *personalized per-recipient relational letters* (identical shared layers plu
 ## Quickstart & Verification
 
 ```sh
+git clone https://github.com/audreyt/kami-press.git && cd kami-press
 bun install
 bun run setup:bend         # one offline-pinned Bend 2.0.16 setup
 bun run check              # proof:check + typecheck + bun test + audit:pii
+# Optional: `bun link` to expose `kami-press` on PATH (matches SKILL.md examples)
 
 # Verify the synthetic worked example end-to-end:
 bun cli/kami-press.ts verify \

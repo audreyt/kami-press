@@ -33,6 +33,7 @@
           "fresh": { "type": "boolean" },
           "printable": { "type": "boolean" },
           "verbatim_submission": { "type": "boolean" },
+          "preview_required": { "type": "boolean" },
           "text": { "type": "string" },
           "links": {
             "type": "array",

@@ -93,6 +93,7 @@ export interface EvidenceItem {
   fresh: boolean;
   printable: boolean;
   verbatim_submission: boolean;
+  preview_required?: boolean;
   text: string;
   links?: string[];
   media?: string[];

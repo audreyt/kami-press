@@ -38,11 +38,27 @@ export function visibleText(html: string): string {
 }
 
 export function enclosingSectionId(beforeHtml: string): string | null {
-  let last: string | null = null;
-  for (const m of beforeHtml.matchAll(/<(?:section|article)\b[^>]*\bid=["']([^"']+)["'][^>]*>/giu)) {
-    last = m[1] ?? null;
+  const stack: Array<{ tag: string; id: string | null }> = [];
+  for (const m of beforeHtml.matchAll(/<(\/?)(section|article)\b([^>]*)>/giu)) {
+    const isClose = m[1] === "/";
+    const tag = m[2]!.toLowerCase();
+    if (!isClose) {
+      const attrs = m[3] ?? "";
+      const idMatch = /\bid=["']([^"']+)["']/iu.exec(attrs);
+      stack.push({ tag, id: idMatch?.[1] ?? null });
+    } else {
+      for (let i = stack.length - 1; i >= 0; i -= 1) {
+        if (stack[i]!.tag === tag) {
+          stack.splice(i);
+          break;
+        }
+      }
+    }
   }
-  return last;
+  for (let i = stack.length - 1; i >= 0; i -= 1) {
+    if (stack[i]!.id !== null) return stack[i]!.id;
+  }
+  return null;
 }
 
 const DEFAULT_PREV_SECTIONS: ReadonlyArray<readonly [string, string]> = [
@@ -137,7 +153,7 @@ export function checkEngineTail(html: string): string[] {
   if (!/<\/body\s*>/iu.test(html)) problems.push("missing </body>");
   if (!/<\/html\s*>/iu.test(html)) problems.push("missing </html>");
   if (/<canvas\b[^>]*\bclass=["'][^"']*\bmast-gl\b/iu.test(html)) {
-    for (const req of ["mast-day", "mast-terrain", "mast-scene-fs", "rs-reading-ux"]) {
+    for (const req of ["mast-day", "mast-terrain", "mast-scene-fs"]) {
       if (!new RegExp(`\\bid=["']${req}["']`, "iu").test(html)) {
         problems.push(`missing #${req} with canvas.mast-gl`);
       }

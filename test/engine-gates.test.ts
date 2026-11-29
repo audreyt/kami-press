@@ -77,13 +77,15 @@ describe("html structure, dropcap, calendar weekdays & previous articles", () =>
       "has-dropcap outside #lead (second)",
       ".dropcap outside #lead (second)",
     ]);
+    expect(checkDropcaps('<article id="lead"><p>Lead</p></article><p class="has-dropcap">Leaked after lead closed</p>')).toEqual([
+      "has-dropcap outside #lead (unknown)",
+    ]);
 
     expect(checkEngineTail("<html><body>ok</body></html>")).toEqual([]);
     expect(checkEngineTail('<html><body><canvas class="mast-gl"></canvas></body></html>')).toEqual([
       "missing #mast-day with canvas.mast-gl",
       "missing #mast-terrain with canvas.mast-gl",
       "missing #mast-scene-fs with canvas.mast-gl",
-      "missing #rs-reading-ux with canvas.mast-gl",
     ]);
 
     expect(checkScriptsAndWaiver("<script>console.log(1)</script>", false)).toHaveLength(1);

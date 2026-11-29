@@ -24,7 +24,7 @@
         "display_name": "陳大偉",
         "role": "co-keeper",
         "consent_tier": "auto-with-notice",
-        "allowed_scopes": ["pantry", "hours", "rota"]
+        "allowed_scopes": ["pantry", "garden", "hours", "rota"]
       },
       {
         "id": "ruoyu",
@@ -51,8 +51,8 @@
     "min_delta_e_recent": 0.08,
     "reuse_after_issues": 12,
     "palette": [
-      { "name": "Cedar Slate", "accent": "#2C5E50", "accent_deep": "#1D4037", "accent_soft": "#E5EFEA" },
-      { "name": "Cobalt Ink", "accent": "#24477A", "accent_deep": "#183155", "accent_soft": "#E6ECF5" }
+      { "name": "雪松青", "accent": "#2C5E50", "accent_deep": "#1D4037", "accent_soft": "#E5EFEA" },
+      { "name": "鈷藍墨", "accent": "#24477A", "accent_deep": "#183155", "accent_soft": "#E6ECF5" }
     ]
   },
   "sources": {

@@ -1,10 +1,11 @@
 #!/usr/bin/env bun
 import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 
 import { verifyIssue } from "../engine/gates";
 import type { DeliveryProof, EvidenceBundle } from "../engine/types";
 import {
+  assertRunTripwire,
   collectEvidence,
   confirmSend,
   initWorkspace,
@@ -25,7 +26,7 @@ function usage(exitCode = 2): never {
       "  init <home> [--name <title>] [--motto <text>] [--lang <code>] [--cadence daily|weekly|custom]",
       "  collect <home> --target YYYY-MM-DD [--run <id>]",
       "  desk <home> --run <id> [--evidence <file>]",
-      "  verify <home> <html-file> [--evidence <file>] [--preflight] [--json]",
+      "  verify <home> <html-file> [--run <id>] [--evidence <file>] [--preflight] [--json]",
       "  stage <home> <html-file> --target YYYY-MM-DD --issue <N> [--evidence <file>] [--run <id>]",
       "  confirm-send <home> --staged <file> --i-am-the-keeper --confirm SEND-ISSUE-<N>",
       "  record-delivery <home> --issue <N> --target YYYY-MM-DD --sha256 <hex> [--send-receipt <id>] [--platform-record <id>] [--endpoint-confirm <id>] [--evidence <file>]",
@@ -120,13 +121,29 @@ function main(): number {
         console.error("verify requires <home> and an existing <html-file>");
         return 2;
       }
-      const config = loadPressConfig(resolve(home));
+      const homeRoot = resolve(home);
+      const runId = argValue(rest, "--run");
+      if (runId !== undefined) {
+        assertRunTripwire(homeRoot, runId);
+      }
+      const explicitEvPath = argValue(rest, "--evidence");
+      if (explicitEvPath && !existsSync(resolve(explicitEvPath))) {
+        console.error(`Missing evidence bundle: ${resolve(explicitEvPath)}`);
+        return 2;
+      }
+      const autoEvPath =
+        !explicitEvPath && runId ? join(homeRoot, "runs", runId, "evidence", "index.json") : undefined;
+      if (autoEvPath && !existsSync(autoEvPath)) {
+        console.error(`Missing frozen evidence bundle for run "${runId}": ${autoEvPath}`);
+        return 2;
+      }
+      const evPath = explicitEvPath ? resolve(explicitEvPath) : autoEvPath;
+      const config = loadPressConfig(homeRoot);
       const issueHtml = readFileSync(resolve(htmlPath), "utf8");
-      const evPath = argValue(rest, "--evidence");
       const evidence = evPath
-        ? (JSON.parse(readFileSync(resolve(evPath), "utf8")) as EvidenceBundle)
+        ? (JSON.parse(readFileSync(evPath, "utf8")) as EvidenceBundle)
         : undefined;
-      const priorHtmls = loadPriorArchiveHtmls(resolve(home));
+      const priorHtmls = loadPriorArchiveHtmls(homeRoot);
       const allowPreflight = rest.includes("--preflight");
       const jsonOut = rest.includes("--json");
 
@@ -195,6 +212,10 @@ function main(): number {
       const home = rest[0];
       if (!home) usage(2);
       const issue = Number(requireArg(rest, "--issue"));
+      if (!Number.isSafeInteger(issue) || issue < 1) {
+        console.error("Invalid --issue number");
+        return 2;
+      }
       const targetDate = requireArg(rest, "--target");
       const sha256 = requireArg(rest, "--sha256");
       const send_receipt = argValue(rest, "--send-receipt");

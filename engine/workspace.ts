@@ -218,16 +218,28 @@ export function collectEvidence(
     }
 
     const explicitPrintable = meta["printable"] === "false" ? false : true;
-    const scopeAuthorized =
-      author_id === "external"
-        ? explicitPrintable
-        : member !== undefined &&
-          member.allowed_scopes.includes(consent_scope) &&
-          member.consent_tier !== "explicit-each-time" &&
-          explicitPrintable;
-
     const fresh = arrived_at_ms > cutoffMs;
     const verbatim_submission = meta["verbatim_submission"] === "true" || kind === "submission";
+    const preview_required = member?.consent_tier === "preview-required";
+
+    let scopeAuthorized = false;
+    if (author_id === "external") {
+      scopeAuthorized = explicitPrintable;
+    } else if (member && explicitPrintable && member.allowed_scopes.includes(consent_scope)) {
+      switch (member.consent_tier) {
+        case "auto-with-notice":
+        case "preview-required":
+          scopeAuthorized = true;
+          break;
+        case "submission-only":
+          scopeAuthorized = kind === "submission" || verbatim_submission;
+          break;
+        case "explicit-each-time":
+          scopeAuthorized = meta["explicit_consent"] === "true";
+          break;
+      }
+    }
+
     const links = parseCsvList(meta["links"]);
     const media = parseCsvList(meta["media"]);
 
@@ -243,6 +255,7 @@ export function collectEvidence(
       fresh,
       printable,
       verbatim_submission,
+      ...(preview_required ? { preview_required: true } : {}),
       text: body,
       ...(meta["title"] ? { title: meta["title"] } : {}),
       ...(meta["occurred_at"] ? { occurred_at: meta["occurred_at"] } : {}),
@@ -320,6 +333,15 @@ export function assertTripwireIntact(homeDir: string, before: TripwireSnapshot):
   }
 }
 
+export function assertRunTripwire(homeDir: string, runId: string): void {
+  const root = resolve(homeDir);
+  const tripwirePath = join(root, "runs", runId, "tripwire.json");
+  if (!existsSync(tripwirePath)) {
+    throw new Error(`Missing tripwire snapshot for run "${runId}" at ${tripwirePath}; run desk first`);
+  }
+  assertTripwireIntact(root, readJsonFile<TripwireSnapshot>(tripwirePath));
+}
+
 export function buildTaskMarkdown(
   config: PressConfig,
   evidence: EvidenceBundle,
@@ -346,7 +368,9 @@ export function buildTaskMarkdown(
     "",
   ];
   for (const item of freshItems) {
-    lines.push(`- \`${item.source_id}\` (${item.kind}, author \`${item.author_id}\`, scope \`${item.consent_scope}\`)${item.title ? ` — ${item.title}` : ""}`);
+    lines.push(
+      `- \`${item.source_id}\` (${item.kind}, author \`${item.author_id}\`, scope \`${item.consent_scope}\`)${item.preview_required ? " [PREVIEW REQUIRED before send]" : ""}${item.title ? ` — ${item.title}` : ""}`,
+    );
   }
   if (evidence.previous_articles && evidence.previous_articles.length > 0) {
     lines.push(
@@ -421,26 +445,39 @@ export function stageIssue(
   receipt: StageReceipt;
 } {
   const root = resolve(homeDir);
+  if (!Number.isSafeInteger(options.issue) || options.issue < 1) {
+    throw new Error(`Invalid issue number: ${options.issue}`);
+  }
+  const expectedIssue = (lastProvenDelivery(root)?.issue ?? 0) + 1;
+  if (options.issue !== expectedIssue) {
+    throw new Error(
+      `Cannot stage issue ${options.issue}: expected next issue ${expectedIssue} (last proven delivery is ${expectedIssue - 1})`,
+    );
+  }
+
   const config = loadPressConfig(root);
 
-  if (options.runId) {
-    const tripwirePath = join(root, "runs", options.runId, "tripwire.json");
-    if (existsSync(tripwirePath)) {
-      assertTripwireIntact(root, readJsonFile<TripwireSnapshot>(tripwirePath));
-    }
+  if (options.runId !== undefined) {
+    assertRunTripwire(root, options.runId);
   }
 
   const issueHtml = readFileSync(resolve(options.draftPath), "utf8");
-  const evidence = options.evidencePath
-    ? readJsonFile<EvidenceBundle>(resolve(options.evidencePath))
-    : undefined;
+  const evPath =
+    options.evidencePath ?? (options.runId ? join(root, "runs", options.runId, "evidence", "index.json") : undefined);
+  if (!evPath || !existsSync(resolve(evPath))) {
+    throw new Error(`Cannot stage issue ${options.issue}: missing frozen evidence bundle (pass --evidence or --run)`);
+  }
+  const evidence = readJsonFile<EvidenceBundle>(resolve(evPath));
+  if (evidence.issue !== options.issue) {
+    throw new Error(`Cannot stage issue ${options.issue}: evidence bundle is for issue ${evidence.issue}`);
+  }
   const priorHtmls = loadPriorArchiveHtmls(root);
 
   const report = verifyIssue({
     issueHtml,
     config,
+    evidence,
     priorHtmls,
-    ...(evidence !== undefined ? { evidence } : {}),
   });
 
   if (!report.mayShip) {
@@ -542,6 +579,15 @@ export function recordDelivery(
   },
 ): { recordPath: string; record: DeliveryRecord } {
   const root = resolve(homeDir);
+  if (!Number.isSafeInteger(options.issue) || options.issue < 1) {
+    throw new Error(`Invalid issue number: ${options.issue}`);
+  }
+  const expectedIssue = (lastProvenDelivery(root)?.issue ?? 0) + 1;
+  if (options.issue !== expectedIssue) {
+    throw new Error(
+      `Cannot record delivery for issue ${options.issue}: expected next issue ${expectedIssue} (last proven delivery is ${expectedIssue - 1})`,
+    );
+  }
   const config = loadPressConfig(root);
   const padded = String(options.issue).padStart(3, "0");
   const recordPath = join(root, "sent", `issue-${padded}.delivery.json`);
