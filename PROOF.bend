@@ -1986,3 +1986,87 @@ def L.vision_incomplete_no_conformance(e, c):
 def L.vision_complete_accepts(e, h):
   qec_accept_go(e, h)
 
+# ---------------------------------------------------------------------------
+# Endoskeletal desk proofs.
+# ---------------------------------------------------------------------------
+
+def L.material_text_read(m):
+  match m:
+    case K.MCopy{}:
+      {==}
+    case K.MVerbatim{}:
+      {==}
+    case K.MCalendar{}:
+      {==}
+    case K.MHold{}:
+      {==}
+
+def L.seat_text_read(s):
+  match s:
+    case K.SLead{}:
+      {==}
+    case K.SSecond{}:
+      {==}
+    case K.SBrief{}:
+      {==}
+    case K.SVerbatim{}:
+      {==}
+    case K.SCalendar{}:
+      {==}
+    case K.SHold{}:
+      {==}
+
+def L.material_withheld_unprintable(k, f, v):
+  {==}
+
+def L.material_withheld_stale(k, v):
+  {==}
+
+def L.material_verbatim(k):
+  {==}
+
+def L.material_calendar():
+  {==}
+
+def L.material_message_copy():
+  {==}
+
+def L.material_submission_copy():
+  {==}
+
+def L.material_news_copy():
+  {==}
+
+def L.material_public_post_copy():
+  {==}
+
+def L.material_activity_copy():
+  {==}
+
+def L.material_unknown_kind_held():
+  {==}
+
+def L.seat_lead():
+  {==}
+
+def L.seat_second():
+  {==}
+
+def L.seat_brief_third():
+  {==}
+
+def L.seat_brief_fourth():
+  {==}
+
+def L.seat_verbatim(n):
+  {==}
+
+def L.seat_calendar(n):
+  {==}
+
+def L.seat_held(n):
+  {==}
+
+def L.unknown_kind_never_sits(n):
+  {==}
+

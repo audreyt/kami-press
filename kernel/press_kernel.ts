@@ -324,3 +324,30 @@ export function mayFinalize(
 ): boolean {
   return K.mayFinalize(stagesArg(stages), expectedIdentity, attestedIdentity);
 }
+
+// ---------------------------------------------------------------------------
+// Endoskeletal desk — the pure rules that decide an evidence item's material
+// and its seat in the issue skeleton before any copy is written.
+// ---------------------------------------------------------------------------
+
+/** Material of one frozen evidence item: "copy" | "verbatim" | "calendar" | "hold". */
+export function materialOf(
+  kind: string,
+  printable: boolean,
+  fresh: boolean,
+  verbatim: boolean,
+): string {
+  return K["Material.text"](
+    K.classify(kind, printable === true, fresh === true, verbatim === true),
+  );
+}
+
+/**
+ * Seat for a material, given how many ordinary copy items were already seated:
+ * "lead" | "second" | "brief" | "verbatim" | "calendar" | "hold".
+ */
+export function seatOf(material: string, ordinal: number): string {
+  return K["Seat.text"](
+    K.seat(K["Material.read"](material), natArg(ordinal, "ordinal")),
+  );
+}

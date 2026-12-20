@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 
 import { verifyIssue } from "./gates";
 import { previousIssueArticles } from "./html_utils";
+import { buildStructure, composeIssueHtml, copyTemplate } from "./structure";
 import type {
   DeliveryProof,
   DeliveryRecord,
@@ -24,6 +25,7 @@ import type {
   EvidenceItem,
   EvidenceKind,
   GateReport,
+  IssueStructure,
   PressConfig,
   StageReceipt,
   IntegritySeal,
@@ -346,6 +348,7 @@ export function buildTaskMarkdown(
   config: PressConfig,
   evidence: EvidenceBundle,
   draftRelPath: string,
+  structure?: IssueStructure,
 ): string {
   const freshItems = evidence.items.filter((i) => i.fresh && i.printable);
   const lines: string[] = [
@@ -380,13 +383,42 @@ export function buildTaskMarkdown(
       ...evidence.previous_articles,
     );
   }
+  if (structure) {
+    const list = (ids: readonly string[]): string =>
+      ids.length > 0 ? ids.map((id) => `\`${id}\``).join(", ") : "— (leave out; do not invent copy)";
+    lines.push(
+      "",
+      "## Endoskeletal Structure (controller-owned)",
+      "",
+      "Fill `desk/copy.json` (a copy of `desk/copy.template.json`) with plain text only — no HTML, no URLs, no new seats.",
+      "Then run `kami-press compose <home> --run <runId>`; the controller binds the copy to these seats, supplies links, dates and verbatim text, and composes the draft.",
+      "",
+      `- **Lead seat:** ${list(structure.seats.lead)}`,
+      `- **Second seat:** ${list(structure.seats.second)}`,
+      `- **Brief seats:** ${list(structure.seats.brief)}`,
+      `- **Verbatim seats (text comes from evidence; never reword):** ${list(structure.seats.verbatim)}`,
+      `- **Calendar seats:** ${list(structure.seats.calendar)}`,
+    );
+    if (structure.held.length > 0) {
+      lines.push(
+        `- **Held (never printed):** ${structure.held.length} source(s) withheld by consent, freshness or kind rules`,
+      );
+    }
+  }
   return `${lines.join("\n")}\n`;
 }
 
 export function prepareDesk(
   homeDir: string,
   options: { runId: string; evidencePath?: string; templatePath?: string },
-): { deskDir: string; taskPath: string; draftPath: string; sealPath: string } {
+): {
+  deskDir: string;
+  taskPath: string;
+  draftPath: string;
+  sealPath: string;
+  structurePath: string;
+  copyTemplatePath: string;
+} {
   const root = resolve(homeDir);
   const config = loadPressConfig(root);
   const evPath = options.evidencePath ?? join(root, "runs", options.runId, "evidence", "index.json");
@@ -410,13 +442,54 @@ export function prepareDesk(
     writeAtomic(draftPath, baseHtml);
   }
 
+  const structure = buildStructure(config, evidence);
+  const structurePath = join(deskDir, "structure.json");
+  writeAtomic(structurePath, `${JSON.stringify(structure, null, 2)}\n`);
+  const copyTemplatePath = join(deskDir, "copy.template.json");
+  writeAtomic(copyTemplatePath, `${JSON.stringify(copyTemplate(structure), null, 2)}\n`);
+
   const taskPath = join(deskDir, "TASK.md");
-  writeAtomic(taskPath, buildTaskMarkdown(config, evidence, draftName));
+  writeAtomic(taskPath, buildTaskMarkdown(config, evidence, draftName, structure));
 
   const sealPath = join(root, "runs", options.runId, "seal.json");
   writeAtomic(sealPath, `${JSON.stringify(captureIntegritySeal(root), null, 2)}\n`);
 
-  return { deskDir, taskPath, draftPath, sealPath };
+  return { deskDir, taskPath, draftPath, sealPath, structurePath, copyTemplatePath };
+}
+
+/** Compose the draft from the controller-owned structure and the writer's plain-text copy, then verify it. */
+export function composeDesk(
+  homeDir: string,
+  options: { runId: string; copyPath?: string; structurePath?: string },
+): { draftPath: string; structurePath: string; copyPath: string; report: GateReport } {
+  const root = resolve(homeDir);
+  const config = loadPressConfig(root);
+  const evPath = join(root, "runs", options.runId, "evidence", "index.json");
+  if (!existsSync(evPath)) {
+    throw new Error(`Missing evidence bundle at ${evPath}; run collect first`);
+  }
+  const evidence = readJsonFile<EvidenceBundle>(evPath);
+  const deskDir = join(root, "runs", options.runId, "desk");
+  const structurePath = options.structurePath ?? join(deskDir, "structure.json");
+  if (!existsSync(structurePath)) {
+    throw new Error(`Missing structure at ${structurePath}; run desk first`);
+  }
+  const structure = readJsonFile<IssueStructure>(structurePath);
+  const copyPath = options.copyPath ?? join(deskDir, "copy.json");
+  if (!existsSync(copyPath)) {
+    throw new Error(`Missing writer copy at ${copyPath}; copy desk/copy.template.json and fill it`);
+  }
+  const copy: unknown = readJsonFile<unknown>(copyPath);
+  const templatePath = join(root, "templates", "base.html");
+  const templateHtml = existsSync(templatePath)
+    ? readFileSync(templatePath, "utf8")
+    : readFileSync(join(PACKAGE_ROOT, "templates", "issue-starter.html"), "utf8");
+  const priorHtmls = loadPriorArchiveHtmls(root);
+  const issueHtml = composeIssueHtml({ config, evidence, structure, copy, priorHtmls, templateHtml });
+  const draftPath = join(deskDir, `issue-${String(evidence.issue).padStart(3, "0")}.html`);
+  writeAtomic(draftPath, issueHtml);
+  const report = verifyIssue({ issueHtml, config, evidence, priorHtmls, structure });
+  return { draftPath, structurePath, copyPath, report };
 }
 
 export function loadPriorArchiveHtmls(homeDir: string): string[] {
@@ -472,12 +545,19 @@ export function stageIssue(
     throw new Error(`Cannot stage issue ${options.issue}: evidence bundle is for issue ${evidence.issue}`);
   }
   const priorHtmls = loadPriorArchiveHtmls(root);
+  const structurePath =
+    options.runId !== undefined ? join(root, "runs", options.runId, "desk", "structure.json") : undefined;
+  const structure =
+    structurePath !== undefined && existsSync(structurePath)
+      ? readJsonFile<IssueStructure>(structurePath)
+      : undefined;
 
   const report = verifyIssue({
     issueHtml,
     config,
     evidence,
     priorHtmls,
+    ...(structure !== undefined ? { structure } : {}),
   });
 
   if (!report.mayShip) {

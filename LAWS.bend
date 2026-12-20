@@ -867,3 +867,80 @@ law finalize_empty_attested:
   for e: String
   for h: {String.is_empty(e) == False{} : Bool}
   {K.mayFinalize(s, e, "") == False{} : Bool}
+
+# ---------------------------------------------------------------------------
+# Endoskeletal desk laws — a frozen evidence item's seat is fixed by consent,
+# freshness and form before any copy is written.
+# ---------------------------------------------------------------------------
+
+law material_text_read:
+  for m: K.Material
+  {K.Material.read(K.Material.text(m)) == m : K.Material}
+
+law seat_text_read:
+  for s: K.Seat
+  {K.Seat.read(K.Seat.text(s)) == s : K.Seat}
+
+law material_withheld_unprintable:
+  for k: String
+  for f: Bool
+  for v: Bool
+  {K.classify(k, False{}, f, v) == K.MHold{} : K.Material}
+
+law material_withheld_stale:
+  for k: String
+  for v: Bool
+  {K.classify(k, True{}, False{}, v) == K.MHold{} : K.Material}
+
+law material_verbatim:
+  for k: String
+  {K.classify(k, True{}, True{}, True{}) == K.MVerbatim{} : K.Material}
+
+law material_calendar:
+  {K.classify("calendar", True{}, True{}, False{}) == K.MCalendar{} : K.Material}
+
+law material_message_copy:
+  {K.classify("message", True{}, True{}, False{}) == K.MCopy{} : K.Material}
+
+law material_submission_copy:
+  {K.classify("submission", True{}, True{}, False{}) == K.MCopy{} : K.Material}
+
+law material_news_copy:
+  {K.classify("news", True{}, True{}, False{}) == K.MCopy{} : K.Material}
+
+law material_public_post_copy:
+  {K.classify("public-post", True{}, True{}, False{}) == K.MCopy{} : K.Material}
+
+law material_activity_copy:
+  {K.classify("activity", True{}, True{}, False{}) == K.MCopy{} : K.Material}
+
+law material_unknown_kind_held:
+  {K.classify("other", True{}, True{}, False{}) == K.MHold{} : K.Material}
+
+law seat_lead:
+  {K.seat(K.MCopy{}, 0n) == K.SLead{} : K.Seat}
+
+law seat_second:
+  {K.seat(K.MCopy{}, 1n) == K.SSecond{} : K.Seat}
+
+law seat_brief_third:
+  {K.seat(K.MCopy{}, 2n) == K.SBrief{} : K.Seat}
+
+law seat_brief_fourth:
+  {K.seat(K.MCopy{}, 3n) == K.SBrief{} : K.Seat}
+
+law seat_verbatim:
+  for n: Nat
+  {K.seat(K.MVerbatim{}, n) == K.SVerbatim{} : K.Seat}
+
+law seat_calendar:
+  for n: Nat
+  {K.seat(K.MCalendar{}, n) == K.SCalendar{} : K.Seat}
+
+law seat_held:
+  for n: Nat
+  {K.seat(K.MHold{}, n) == K.SHold{} : K.Seat}
+
+law unknown_kind_never_sits:
+  for n: Nat
+  {K.seat(K.classify("other", True{}, True{}, False{}), n) == K.SHold{} : K.Seat}

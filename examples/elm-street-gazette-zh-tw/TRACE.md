@@ -9,3 +9,4 @@
   bun cli/kami-press.ts verify examples/elm-street-gazette-zh-tw examples/elm-street-gazette-zh-tw/issue-001.html \
     --evidence examples/elm-street-gazette-zh-tw/evidence/index.json
   ```
+- **內骨架路徑（選用）：** `collect` → `desk` → 複製 `desk/copy.template.json` 當 `copy.json` 只填純文字 → `compose` → `verify`。已提交的 `copy.json` 綁定 `evidence/index.json` 的結構版本；連結、逐字投稿原文、日期和 HTML 標記都由控制器提供。

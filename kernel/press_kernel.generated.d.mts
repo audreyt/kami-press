@@ -60,6 +60,20 @@ export type FinalCheck =
   | { readonly $: "FCPass" }
   | { readonly $: "FCFail" };
 
+export type Material =
+  | { readonly $: "MCopy" }
+  | { readonly $: "MVerbatim" }
+  | { readonly $: "MCalendar" }
+  | { readonly $: "MHold" };
+
+export type Seat =
+  | { readonly $: "SLead" }
+  | { readonly $: "SSecond" }
+  | { readonly $: "SBrief" }
+  | { readonly $: "SVerbatim" }
+  | { readonly $: "SCalendar" }
+  | { readonly $: "SHold" };
+
 export type BendList<T> =
   | { readonly $: "Nil" }
   | { readonly $: "Con"; readonly head: T; readonly tail: BendList<T> };
@@ -131,6 +145,9 @@ export interface PressKernelGenerated {
     expectedIdentity: string,
     attestedIdentity: string,
   ) => boolean;
+  classify: (kind: string, printable: boolean, fresh: boolean, verbatim: boolean) => Material;
+  seat: (material: Material, ordinal: bigint) => Seat;
+  "Material.read": (s: string) => Material;
   "Route.read": (s: string) => Route;
   "Verdict.read": (s: string) => Verdict;
   "FVerdict.read": (s: string) => FVerdict;
@@ -141,6 +158,8 @@ export interface PressKernelGenerated {
   "QaStep.text": (s: QaStep) => string;
   "FinalCheck.text": (c: FinalCheck) => string;
   "FReview.text": (r: FReview) => string;
+  "Material.text": (m: Material) => string;
+  "Seat.text": (s: Seat) => string;
 }
 
 declare const kernel: PressKernelGenerated;

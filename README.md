@@ -8,6 +8,7 @@ Designed so any group — from two keepers using **Muse** or **Grok Bot** in a p
 - **Scoped consent & hard privacy floor** (external `$KAMI_PRESS_HOME`; zero circle data in the repository)
 - **Zero-JS mobile-first HTML** with OKLab accent-decay contrast checks, scrubbed rasters, and aligned calendar weekdays
 - **Formally verified shipping decisions** compiled from Bend (`LAWS.bend` + `PROOF.bend` → `kernel/press_kernel.generated.mjs`)
+- **Endoskeletal desk** — before any copy is written, proved kernel rules assign each frozen evidence item its material (`copy`, `verbatim`, `calendar`, `hold`) and seat (`lead`, `second`, `brief`, `verbatim`, `calendar`). The writer fills plain-text slots in a typed `copy.json`; the controller composes links, dates, verbatim text and markup, and the usual gates still verify the issue
 - **Three-layer delivery accounting** (`send_receipt`, `platform_record`, `endpoint_confirm`) so files on disk never masquerade as sent editions
 
 ---
@@ -15,7 +16,7 @@ Designed so any group — from two keepers using **Muse** or **Grok Bot** in a p
 ## Three Progressive Tiers
 
 1. **Tier 0 — Chat Assistants (Muse, Grok Bot, ChatGPT/Claude Projects):** Paste [`prompts/chat-project.en.md`](prompts/chat-project.en.md) or [`prompts/chat-project.zh-TW.md`](prompts/chat-project.zh-TW.md) to draft `CHARTER.md`, `CONSENT.md`, and `EDITION.md`. Zero installation required; the prompt includes a plain Keeper Pre-Send Checklist for limits that software in a chat window cannot enforce.
-2. **Tier 1 — Portable Agent Skill & CLI:** Follow [`SKILL.md`](SKILL.md) and drive `kami-press init | collect | desk | verify | stage | confirm-send | record-delivery` against an external `$KAMI_PRESS_HOME`.
+2. **Tier 1 — Portable Agent Skill & CLI:** Follow [`SKILL.md`](SKILL.md) and drive `kami-press init | collect | desk | compose | verify | stage | confirm-send | record-delivery` against an external `$KAMI_PRESS_HOME`.
 3. **Tier 2 — Always-On Autonomous Server:** Combine WAL-safe SQLite snapshot retries (`engine/sqlite_snapshot.ts`), standard CAP 1.2 alert feeds (`engine/cap_alerts.ts`), the multi-width headless browser gate (`emitBrowserGateScript`), and automated Bend-kernel verification loops.
 
 For *personalised per-recipient relational letters* (identical shared layers plus a labelled `<aside class="for-you">`), see sibling skill **`kami-paper`**. See [`docs/civic-ai-integration.md`](docs/civic-ai-integration.md) for how both sit on [`civic.ai/kami`](https://civic.ai/kami/).
@@ -26,9 +27,9 @@ For *personalised per-recipient relational letters* (identical shared layers plu
 
 - `SKILL.md`, `METHODOLOGY.md`, `METHODOLOGY.zh-TW.md` — portable charter, three laws of sourcing, role separation, and Ten Rules / 十條守則.
 - `prompts/` — Tier 0 standing instructions (`chat-project.en.md`, `chat-project.zh-TW.md`).
-- `schemas/` & `templates/` — Draft 2020-12 schemas (`press`, `evidence`, `delivery`) and zero-JS HTML starter.
-- `kernel/` + `LAWS.bend` + `PROOF.bend` + `bend-kernel.ts` — Bend-proved shipping decision state machine and offline byte-identity compiler gate.
-- `engine/` — zero-dependency TypeScript engine (`types.ts`, `sqlite_snapshot.ts`, `cap_alerts.ts`, `color.ts`, `media.ts`, `html_utils.ts`, `provenance.ts`, `gates.ts`, `workspace.ts`).
+- `schemas/` & `templates/` — Draft 2020-12 schemas (`press`, `evidence`, `delivery`, `structure`, `copy`) and zero-JS HTML starter.
+- `kernel/` + `LAWS.bend` + `PROOF.bend` + `bend-kernel.ts` — Bend-proved shipping decision state machine, the endoskeletal desk seating rules, and offline byte-identity compiler gate.
+- `engine/` — zero-dependency TypeScript engine (`types.ts`, `sqlite_snapshot.ts`, `cap_alerts.ts`, `color.ts`, `media.ts`, `html_utils.ts`, `provenance.ts`, `structure.ts`, `gates.ts`, `workspace.ts`).
 - `cli/kami-press.ts` — local CLI entrypoint (`bun cli/kami-press.ts`).
 - `scripts/pii-audit.ts` — two-layer zero-PII and secrets scanner (`--denylist` supports external private filters without storing private terms in git).
 - `examples/` — synthetic worked examples aligned with `civic.ai/kami`'s fictional Elm Street circle (`elm-street-gazette/` in English and `elm-street-gazette-zh-tw/` in Traditional Chinese).
@@ -49,6 +50,15 @@ bun cli/kami-press.ts verify \
   examples/elm-street-gazette \
   examples/elm-street-gazette/issue-001.html \
   --evidence examples/elm-street-gazette/evidence/index.json
+
+# Endoskeletal desk on an isolated copy: collect freezes evidence, desk assigns seats,
+# the writer fills plain-text copy.json, compose emits the issue, verify checks it
+work=$(mktemp -d) && cp -R examples/elm-street-gazette/. "$work/" && rm -rf "$work/runs"
+bun cli/kami-press.ts collect "$work" --target 2026-12-01 --run r1
+bun cli/kami-press.ts desk "$work" --run r1        # writes desk/structure.json + copy.template.json
+bun cli/kami-press.ts compose "$work" --run r1 --copy "$work/copy.json"
+bun cli/kami-press.ts verify "$work" "$work/runs/r1/desk/issue-001.html" --run r1
+rm -rf "$work"
 ```
 
 ---

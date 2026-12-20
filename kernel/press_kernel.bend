@@ -772,3 +772,99 @@ def mayFinalize(
 ) -> Bool:
   Bool.and(PressStages.complete(stages),
     identityMatches(expectedIdentity, attestedIdentity))
+
+# ---------------------------------------------------------------------------
+# Endoskeletal desk — before any writer drafts copy, the controller asks the
+# kernel what each frozen evidence item may become. Consent and freshness
+# decide first (held material never prints), then the item's own form: a
+# verbatim submission is never paraphrased, a calendar item sits in the
+# calendar, ordinary copy opens the lead and then the second story, and later
+# copy is brief. The writer fills copy into these seats; it never chooses them.
+# ---------------------------------------------------------------------------
+
+type Material is Data:
+  MCopy{}
+  MVerbatim{}
+  MCalendar{}
+  MHold{}
+
+def Material.text(m: Material) -> String:
+  match m:
+    case MCopy{}:
+      "copy"
+    case MVerbatim{}:
+      "verbatim"
+    case MCalendar{}:
+      "calendar"
+    case MHold{}:
+      "hold"
+
+def Material.read(+s: String) -> Material:
+  Bool.pick(Material, String.eq(s, "copy"), MCopy{},
+    Bool.pick(Material, String.eq(s, "verbatim"), MVerbatim{},
+      Bool.pick(Material, String.eq(s, "calendar"), MCalendar{},
+        MHold{})))
+
+# Kinds that may become ordinary copy; calendar has its own seat.
+def isCopyKind(+kind: String) -> Bool:
+  Bool.or(String.eq(kind, "message"),
+    Bool.or(String.eq(kind, "submission"),
+      Bool.or(String.eq(kind, "news"),
+        Bool.or(String.eq(kind, "public-post"), String.eq(kind, "activity")))))
+
+def classify(
+  +kind: String,
+  +printable: Bool,
+  +fresh: Bool,
+  +verbatim: Bool
+) -> Material:
+  Bool.pick(Material, printable,
+    Bool.pick(Material, fresh,
+      Bool.pick(Material, verbatim, MVerbatim{},
+        Bool.pick(Material, String.eq(kind, "calendar"), MCalendar{},
+          Bool.pick(Material, isCopyKind(kind), MCopy{}, MHold{}))),
+      MHold{}),
+    MHold{})
+
+type Seat is Data:
+  SLead{}
+  SSecond{}
+  SBrief{}
+  SVerbatim{}
+  SCalendar{}
+  SHold{}
+
+def Seat.text(s: Seat) -> String:
+  match s:
+    case SLead{}:
+      "lead"
+    case SSecond{}:
+      "second"
+    case SBrief{}:
+      "brief"
+    case SVerbatim{}:
+      "verbatim"
+    case SCalendar{}:
+      "calendar"
+    case SHold{}:
+      "hold"
+
+def Seat.read(+s: String) -> Seat:
+  Bool.pick(Seat, String.eq(s, "lead"), SLead{},
+    Bool.pick(Seat, String.eq(s, "second"), SSecond{},
+      Bool.pick(Seat, String.eq(s, "brief"), SBrief{},
+        Bool.pick(Seat, String.eq(s, "verbatim"), SVerbatim{},
+          Bool.pick(Seat, String.eq(s, "calendar"), SCalendar{}, SHold{})))))
+
+# `ordinal` counts copy items already seated before this one.
+def seat(m: Material, +ordinal: Nat) -> Seat:
+  match m:
+    case MVerbatim{}:
+      SVerbatim{}
+    case MCalendar{}:
+      SCalendar{}
+    case MHold{}:
+      SHold{}
+    case MCopy{}:
+      Bool.pick(Seat, Nat.is_eq(ordinal, 0n), SLead{},
+        Bool.pick(Seat, Nat.is_eq(ordinal, 1n), SSecond{}, SBrief{}))

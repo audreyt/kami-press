@@ -23,7 +23,7 @@ import {
 } from "./html_utils";
 import { inspectEmbeddedImages } from "./media";
 import { checkMottoInvariant, checkPrivacyAndBannedCopy, checkProvenance } from "./provenance";
-import type { EvidenceBundle, GateCheck, GateReport, PressConfig, ReviewPacket } from "./types";
+import type { EvidenceBundle, GateCheck, GateReport, IssueStructure, PressConfig, ReviewPacket } from "./types";
 
 const PACKAGE_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -54,15 +54,39 @@ function addListCheck(
   });
 }
 
+export function checkStructureBinding(issueHtml: string, structure: IssueStructure): string[] {
+  const problems: string[] = [];
+  const seated = new Set(Object.values(structure.seats).flat());
+  const verbatim = new Set(structure.seats.verbatim);
+  const present = new Set<string>();
+  for (const m of issueHtml.matchAll(/\bdata-verbatim-submission=["']([^"']+)["']/giu)) {
+    const id = m[1]!;
+    present.add(id);
+    if (!verbatim.has(id)) problems.push(`verbatim submission ${id} is not seated by this issue's structure`);
+  }
+  for (const id of verbatim) {
+    if (!present.has(id)) problems.push(`structure verbatim seat ${id} is missing from the issue`);
+  }
+  for (const m of issueHtml.matchAll(/\bdata-source-id=["']([^"']+)["']/giu)) {
+    const id = m[1]!;
+    if (!seated.has(id)) problems.push(`section cites a source the structure does not seat: ${id}`);
+  }
+  const hasLead = /<(?:section|article)\b[^>]*\bid=["']lead["']/iu.test(issueHtml);
+  if (structure.seats.lead.length > 0 && !hasLead) problems.push("structure seats a lead, but the issue has no #lead");
+  if (structure.seats.lead.length === 0 && hasLead) problems.push("structure seats no lead; the issue must not invent one");
+  return [...new Set(problems)];
+}
+
 export function verifyIssue(options: {
   issueHtml: string;
   config: PressConfig;
   evidence?: EvidenceBundle;
   priorHtmls?: readonly string[];
   review?: ReviewPacket;
+  structure?: IssueStructure;
   allowPreflight?: boolean;
 }): GateReport {
-  const { issueHtml, config, evidence, priorHtmls = [], review, allowPreflight = false } = options;
+  const { issueHtml, config, evidence, priorHtmls = [], review, structure, allowPreflight = false } = options;
   const checks: GateCheck[] = [];
 
   const langMatch = /<html\b[^>]*\blang=["']([^"']+)["']/iu.exec(issueHtml);
@@ -95,6 +119,9 @@ export function verifyIssue(options: {
 
   if (evidence) {
     addListCheck(checks, "verbatim quotes, consent, and link provenance", checkProvenance(issueHtml, evidence, config));
+  }
+  if (structure) {
+    addListCheck(checks, "issue matches its endoskeletal structure", checkStructureBinding(issueHtml, structure));
   }
 
   const failures = checks.filter((c) => !c.passed).map((c) => `${c.name}: ${c.detail}`);

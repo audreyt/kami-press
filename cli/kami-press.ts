@@ -3,10 +3,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { verifyIssue } from "../engine/gates";
-import type { DeliveryProof, EvidenceBundle } from "../engine/types";
+import type { DeliveryProof, EvidenceBundle, IssueStructure } from "../engine/types";
 import {
   assertRunSeal,
   collectEvidence,
+  composeDesk,
   confirmSend,
   initWorkspace,
   loadPriorArchiveHtmls,
@@ -26,6 +27,7 @@ function usage(exitCode = 2): never {
       "  init <home> [--name <title>] [--motto <text>] [--lang <code>] [--cadence daily|weekly|custom]",
       "  collect <home> --target YYYY-MM-DD [--run <id>]",
       "  desk <home> --run <id> [--evidence <file>]",
+      "  compose <home> --run <id> [--copy <file>] [--structure <file>]",
       "  verify <home> <html-file> [--run <id>] [--evidence <file>] [--preflight] [--json]",
       "  stage <home> <html-file> --target YYYY-MM-DD --issue <N> [--evidence <file>] [--run <id>]",
       "  confirm-send <home> --staged <file> --i-am-the-keeper --confirm SEND-ISSUE-<N>",
@@ -114,6 +116,31 @@ function main(): number {
       return 0;
     }
 
+    case "compose": {
+      const home = rest[0];
+      if (!home) usage(2);
+      const runId = requireArg(rest, "--run");
+      const copyPath = argValue(rest, "--copy");
+      const structurePath = argValue(rest, "--structure");
+      const res = composeDesk(home, {
+        runId,
+        ...(copyPath !== undefined ? { copyPath } : {}),
+        ...(structurePath !== undefined ? { structurePath } : {}),
+      });
+      console.log(
+        JSON.stringify({
+          ok: res.report.mayShip,
+          draftPath: res.draftPath,
+          structurePath: res.structurePath,
+          copyPath: res.copyPath,
+          passed: res.report.passed,
+          mayShip: res.report.mayShip,
+          failures: res.report.failures,
+        }),
+      );
+      return res.report.mayShip ? 0 : 1;
+    }
+
     case "verify": {
       const home = rest[0];
       const htmlPath = rest[1];
@@ -144,6 +171,12 @@ function main(): number {
         ? (JSON.parse(readFileSync(evPath, "utf8")) as EvidenceBundle)
         : undefined;
       const priorHtmls = loadPriorArchiveHtmls(homeRoot);
+      const structurePath =
+        runId !== undefined ? join(homeRoot, "runs", runId, "desk", "structure.json") : undefined;
+      const structure =
+        structurePath !== undefined && existsSync(structurePath)
+          ? (JSON.parse(readFileSync(structurePath, "utf8")) as IssueStructure)
+          : undefined;
       const allowPreflight = rest.includes("--preflight");
       const jsonOut = rest.includes("--json");
 
@@ -153,6 +186,7 @@ function main(): number {
         priorHtmls,
         allowPreflight,
         ...(evidence !== undefined ? { evidence } : {}),
+        ...(structure !== undefined ? { structure } : {}),
       });
 
       if (jsonOut) {

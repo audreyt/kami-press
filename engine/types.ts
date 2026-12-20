@@ -188,3 +188,80 @@ export interface IntegritySeal {
   captured_at: string;
   files: Record<string, string>;
 }
+
+// ---------------------------------------------------------------------------
+// Endoskeletal desk — controller-owned structure produced before copy exists.
+// ---------------------------------------------------------------------------
+
+export type DeskMaterial = "copy" | "verbatim" | "calendar" | "hold";
+export type DeskSeat = "lead" | "second" | "brief" | "verbatim" | "calendar" | "hold";
+export type StructureSectionSeat = "lead" | "second" | "brief" | "verbatim" | "calendar";
+
+export interface StructureAssignment {
+  source_id: string;
+  author_id: string;
+  kind: EvidenceKind;
+  material: DeskMaterial;
+  seat: DeskSeat;
+  consent_scope: string;
+  title?: string;
+  links?: string[];
+  preview_required?: boolean;
+}
+
+export interface HeldSource {
+  source_id: string;
+  reason: "stale" | "unprintable" | "unknown-kind";
+  material: "hold";
+}
+
+export interface IssueStructure {
+  schema_version: 1;
+  issue: number;
+  target_date: string;
+  /** Binds writer copy to this exact structure (sha256 of its assignments). */
+  edition: string;
+  frozen_at: string;
+  assignments: StructureAssignment[];
+  seats: Record<StructureSectionSeat, string[]>;
+  held: HeldSource[];
+  gaps: string[];
+}
+
+export interface CopySection {
+  source_id: string;
+  kicker: string;
+  title: string;
+  paragraphs: string[];
+}
+
+export interface BriefCopy {
+  source_id: string;
+  title?: string;
+  paragraph: string;
+}
+
+export interface VerbatimCopy {
+  source_id: string;
+  kicker?: string;
+  title?: string;
+}
+
+export interface CalendarCopy {
+  source_id: string;
+  when?: string;
+  what: string;
+}
+
+/** Plain-text copy the writer fills into the seats the structure assigns. */
+export interface IssueCopy {
+  schema_version: 1;
+  issue: number;
+  target_date: string;
+  edition: string;
+  lead?: CopySection;
+  second?: CopySection;
+  briefs?: BriefCopy[];
+  verbatim?: VerbatimCopy[];
+  calendar?: CalendarCopy[];
+}

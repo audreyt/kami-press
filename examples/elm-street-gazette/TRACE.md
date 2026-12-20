@@ -9,3 +9,4 @@
   bun cli/kami-press.ts verify examples/elm-street-gazette examples/elm-street-gazette/issue-001.html \
     --evidence examples/elm-street-gazette/evidence/index.json
   ```
+- **Endoskeletal path (optional):** `collect` → `desk` → edit a copy of `desk/copy.template.json` as `copy.json` (plain text only) → `compose` → `verify`. The checked-in `copy.json` is bound to the structure edition of `evidence/index.json`; the controller supplies links, verbatim submission text, dates and markup.

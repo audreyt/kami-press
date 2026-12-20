@@ -10,7 +10,7 @@ description: Portable, zero-PII community and family periodical press powered by
 
 **kami-press** turns small-circle notes, group messages, public links, calendar items, and official alerts into a calm, mobile-first, single-file HTML periodical without inventing facts, stretching consent, reusing yesterday's quotes silently, or losing delivery accountability.
 
-Its shipping state machine (`kernel/press_kernel.bend`) is formally proved in [Bend](https://bend-lang.com) and compiled to offline JavaScript (`kernel/press_kernel.generated.mjs`). Decisions over review blockers, repair loop termination, and finalisation attestation live in that proved kernel, not in an LLM prompt.
+Its shipping state machine (`kernel/press_kernel.bend`) is formally proved in [Bend](https://bend-lang.com) and compiled to offline JavaScript (`kernel/press_kernel.generated.mjs`). Decisions over review blockers, repair loop termination, and finalisation attestation live in that proved kernel, not in an LLM prompt. The same kernel also carries the **endoskeletal desk** rules: before copy exists, it assigns each frozen evidence item its material (`copy` / `verbatim` / `calendar` / `hold`, consent and freshness first) and seat (`lead` / `second` / `brief` / `verbatim` / `calendar`), and the controller composes the HTML from the writer's plain-text `copy.json`.
 
 ---
 
@@ -59,14 +59,16 @@ Before collecting material or setting up any schedule, the circle answers four q
 
 ### 3. Separation of Roles (*Writer != Reviewer != Sender*)
 - **Collector (`collect`)** freezes immutable evidence after the last *proven* delivery timestamp.
-- **Writer (`desk`)** edits only the candidate HTML in an isolated desk directory with a protected-state integrity seal guarding charters, consent ledgers, and prior issues.
-- **Reviewer (`verify` + Bend `kernel/`)** checks provenance, verbatim quotes, media EXIF/XMP scrub, WCAG contrast, accent rotation, and calendar weekday alignment against the masthead date without rewriting writer prose on the fly.
+- **Structure (`desk`)** runs the proved kernel seating rules over that frozen evidence *before* any copy is written: unprintable or stale material is held, a verbatim submission sits only in a verbatim blockquote, a calendar item sits in the schedule, and the first two copy items open lead and second (later copy is brief). `desk` writes `structure.json` plus a blank `copy.template.json` bound to its edition digest, and `TASK.md` lists the seats; a seat with no source is declared as a gap and must not be invented.
+- **Writer (`desk` + `compose`)** fills only plain text into the seats of `copy.json` (no markup, links, dates or seat choices); `compose` validates the copy against the structure, supplies links, verbatim text, calendar weekdays, palette and masthead, emits the issue HTML, and then verifies it. It edits only the candidate HTML in an isolated desk directory with a protected-state integrity seal guarding charters, consent ledgers, and prior issues.
+- **Reviewer (`verify` + Bend `kernel/`)** checks provenance, verbatim quotes, media EXIF/XMP scrub, WCAG contrast, accent rotation, calendar weekday alignment, and (when a structure is present) that the issue matches its endoskeletal structure without rewriting writer prose on the fly.
 - **Sender (`stage` -> `confirm-send` -> `record-delivery`)** freezes `0400` bytes by SHA-256 and never edits issue prose or advances the issue counter without delivery proof.
 
 ### 4. Three-Tier Enforcement Boundary
 | Boundary | Requested in Prompt (`SKILL.md` / Chat) | Enforced by Software (`engine/` + `kernel/`) | Kept by People (Keepers) |
 |---|---|---|---|
 | Sourcing & quotes | Stay inside pasted/frozen evidence | Exact substring + consent + freshness gates | Answer overrides & disputes |
+| Issue structure | Fill the seats, do not invent copy for a gap | Bend seating rules + edition-bound copy + structure binding check | Choose the circle's sections in CHARTER |
 | Ledger & charter integrity | Do not modify prior issues or ledgers | Protected-state integrity seal refuses altered runs | Review `CHARTER.md` & `overrides.md` |
 | Delivery safety | Ask before sending | Multi-flag `--confirm SEND-ISSUE-N` + SHA match; `0400` freeze; no network send inside CLI | Verify external platform receipt & hold the off-switch |
 
@@ -87,7 +89,15 @@ kami-press init "$KAMI_PRESS_HOME" --name "Elm Street Gazette"
 kami-press collect "$KAMI_PRESS_HOME" --target 2026-12-01 --run run-001
 
 # 3. Prepare isolated editor desk + protected-state integrity seal
+#    (also writes desk/structure.json, desk/copy.template.json and the seats in TASK.md)
 kami-press desk "$KAMI_PRESS_HOME" --run run-001
+
+# 3a. Endoskeletal path: copy the template, fill plain-text copy only, compose, then verify.
+#     compose validates copy against the structure edition, supplies links / dates / verbatim text
+#     and emits runs/run-001/desk/issue-001.html, then prints the gate report.
+cp "$KAMI_PRESS_HOME/runs/run-001/desk/copy.template.json" "$KAMI_PRESS_HOME/runs/run-001/desk/copy.json"
+# edit copy.json: kicker/title/paragraphs/verbatim titles/calendar what — no HTML, no URLs
+kami-press compose "$KAMI_PRESS_HOME" --run run-001
 
 # 4. Run static, provenance, media, accent, integrity-seal, and Bend-kernel verification
 kami-press verify "$KAMI_PRESS_HOME" "$KAMI_PRESS_HOME/runs/run-001/desk/issue-001.html" \

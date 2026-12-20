@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "issue": 1,
+  "target_date": "2026-12-01",
+  "edition": "c3bb20fd1c87ab920a28ddcdd0f1604d563e0b01c17b3a2e8b28728aa4b97c8b",
+  "lead": {
+    "source_id": "elm-20261201-garden",
+    "kicker": "Porch Garden",
+    "title": "Morning Watering Moves Earlier for Winter Sun",
+    "paragraphs": [
+      "Mele Tupou wrote on the porch whiteboard that \"Watering shifts to 06:30 on Saturdays so the beds dry before noon.\"",
+      "Spare nozzles stay in the cedar crate by the rain barrel."
+    ]
+  },
+  "second": {
+    "source_id": "elm-20261201-pantry",
+    "kicker": "Winter Pantry",
+    "title": "Saturday Pantry Hours Run Through February",
+    "paragraphs": [
+      "Dev Anand posted that \"Saturday pantry hours run from 09:00 to 13:00 through February,\" with extra crates by the side door for school pick-up families."
+    ]
+  },
+  "verbatim": [
+    {
+      "source_id": "elm-20261201-poem",
+      "kicker": "Submitted Verse",
+      "title": "Late Autumn Kettle — Ruth Okafor"
+    }
+  ]
+}
