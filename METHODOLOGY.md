@@ -46,6 +46,7 @@ Street addresses, apartment floors, personal phone numbers, government IDs, unco
 - Use explicit calendar dates (and matching masthead weekday labels) rather than ambiguous relative labels like *"yesterday"* or *"tomorrow"* computed from the writer's own clock.
 - Only print **Corrections** when fixing an actual error printed in a prior issue. If there are no corrections, omit the section entirely instead of printing *"No corrections today."*
 - Never repeat the same story across consecutive issues; track used story sources and puzzle answers in machine-readable ledgers.
+- Edit, do not log. Before writing, say what today's paper is about, who will care, what gets room and what is left out. Give a time only where the story needs it. [The desk check](docs/desk-check.md) catches a paper that lists every source at the same weight.
 
 ---
 

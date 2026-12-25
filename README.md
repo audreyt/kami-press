@@ -9,6 +9,7 @@ Designed so any group — from two keepers using **Muse** or **Grok Bot** in a p
 - **Zero-JS mobile-first HTML** with OKLab accent-decay contrast checks, scrubbed rasters, and aligned calendar weekdays
 - **Formally verified shipping decisions** compiled from Bend (`LAWS.bend` + `PROOF.bend` → `kernel/press_kernel.generated.mjs`)
 - **Endoskeletal desk** — before any copy is written, proved kernel rules assign each frozen evidence item its material (`copy`, `verbatim`, `calendar`, `hold`) and seat (`lead`, `second`, `brief`, `verbatim`, `calendar`). The writer fills plain-text slots in a typed `copy.json`; the controller composes links, dates, verbatim text and markup, and the usual gates still verify the issue
+- **The desk check** — a second proved kernel ([`kernel/desk-check/`](kernel/desk-check/LAWS.bend)) reads the finished page and returns one that is a log: a program change that leads over the circle's own news, item after item that opens with a clock time, a story that outgrows its source, somebody's work told as another's. After two returns the lightest version goes out with its faults named, so a rule about style never costs the readers their paper ([`docs/desk-check.md`](docs/desk-check.md))
 - **Three-layer delivery accounting** (`send_receipt`, `platform_record`, `endpoint_confirm`) so files on disk never masquerade as sent editions
 
 ---
@@ -29,6 +30,7 @@ For *personalised per-recipient relational letters* (identical shared layers plu
 - `prompts/` — Tier 0 standing instructions (`chat-project.en.md`, `chat-project.zh-TW.md`).
 - `schemas/` & `templates/` — Draft 2020-12 schemas (`press`, `evidence`, `delivery`, `structure`, `copy`) and zero-JS HTML starter.
 - `kernel/` + `LAWS.bend` + `PROOF.bend` + `bend-kernel.ts` — Bend-proved shipping decision state machine, the endoskeletal desk seating rules, and offline byte-identity compiler gate.
+- `kernel/desk-check/` + `engine/desk_check.ts` — the desk check: its laws, its proofs, invented papers, and the reader that takes facts from a finished page.
 - `engine/` — zero-dependency TypeScript engine (`types.ts`, `sqlite_snapshot.ts`, `cap_alerts.ts`, `color.ts`, `media.ts`, `html_utils.ts`, `provenance.ts`, `structure.ts`, `gates.ts`, `workspace.ts`).
 - `cli/kami-press.ts` — local CLI entrypoint (`bun cli/kami-press.ts`).
 - `scripts/pii-audit.ts` — two-layer zero-PII and secrets scanner (`--denylist` supports external private filters without storing private terms in git).
@@ -65,4 +67,4 @@ rm -rf "$work"
 
 ## Licensing
 
-All files in this repository are dedicated to the public domain under **CC0-1.0** (`LICENSE`), **except** `kernel/press_kernel.generated.mjs`, which embeds the Bend runtime and carries the **Apache-2.0** license block in its header.
+All files in this repository are dedicated to the public domain under **CC0-1.0** (`LICENSE`), **except** `kernel/press_kernel.generated.mjs` and `kernel/desk-check/kernel.generated.mjs`, which embed the Bend runtime and carry the **Apache-2.0** license block in their headers.

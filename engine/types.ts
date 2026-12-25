@@ -38,6 +38,31 @@ export interface DesignConfig {
   palette: PaletteEntry[];
 }
 
+/** Words by which the circle's own record says its members are related, for exactly these members. */
+export interface CircleRelation {
+  members: string[];
+  words: string[];
+}
+
+/** Limits of the desk check, as in `Limits` of kernel/desk-check/kernel.bend. */
+export interface DeskLimits {
+  /** Short items about changes to programs, and their length together in characters. */
+  programs: number;
+  program_chars: number;
+  /** Items in a row that open with a clock time. */
+  chain: number;
+  /** Characters of official text that need not be printed whole. */
+  quote: number;
+  /** Sources told in more than one place. */
+  twice: number;
+  /** A story may be this many times as long as its sources, and is never too long up to `small` characters. */
+  stretch: number;
+  small: number;
+  /** How often a story may name one day, and how many clock times it may tell. */
+  again: number;
+  times: number;
+}
+
 export interface PressConfig {
   schema_version: 1;
   publication: {
@@ -52,6 +77,8 @@ export interface PressConfig {
   circle: {
     keepers: string[];
     members: CircleMember[];
+    /** Without this record the desk check does not judge words for relations, and does not guess. */
+    relations?: CircleRelation[];
     privacy: {
       require_consent_for_images: boolean;
       blocked_patterns: string[];
@@ -66,6 +93,11 @@ export interface PressConfig {
   design: DesignConfig;
   sources?: {
     cap_feeds?: CapFeedConfig[];
+  };
+  /** tries: how often the desk check may return a version that could be sent (2 unless set). */
+  desk_check?: {
+    tries?: number;
+    limits?: Partial<DeskLimits>;
   };
   delivery: {
     mode: "human-stage" | "scheduled-cron";
@@ -94,6 +126,8 @@ export interface EvidenceItem {
   printable: boolean;
   verbatim_submission: boolean;
   preview_required?: boolean;
+  /** What the record shows its author did. moved: brought a branch up to date without new work of their own. */
+  act?: "wrote" | "opened" | "merged" | "spoke" | "moved";
   text: string;
   links?: string[];
   media?: string[];
@@ -182,6 +216,8 @@ export interface StageReceipt {
   staged_at: string;
   canonical_file: string;
   bytes: number;
+  /** Faults the desk check still names in the version that goes out, for the keeper. */
+  desk_check: { verdict: "release" | "refuse"; lines: string[] };
 }
 
 export interface IntegritySeal {

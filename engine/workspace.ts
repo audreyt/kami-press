@@ -14,6 +14,7 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { deskCheck, deskLimits, deskRound, type DeskJudgement, type DeskRound, type DeskTry } from "./desk_check";
 import { verifyIssue } from "./gates";
 import { previousIssueArticles } from "./html_utils";
 import { buildStructure, composeIssueHtml, copyTemplate } from "./structure";
@@ -242,6 +243,10 @@ export function collectEvidence(
       }
     }
 
+    const act = meta["act"];
+    if (act !== undefined && act !== "wrote" && act !== "opened" && act !== "merged" && act !== "spoke" && act !== "moved") {
+      throw new Error(`Inbox item ${name}: unknown act "${act}" (wrote, opened, merged, spoke or moved)`);
+    }
     const links = parseCsvList(meta["links"]);
     const media = parseCsvList(meta["media"]);
 
@@ -258,6 +263,7 @@ export function collectEvidence(
       printable,
       verbatim_submission,
       ...(preview_required ? { preview_required: true } : {}),
+      ...(act !== undefined ? { act } : {}),
       text: body,
       ...(meta["title"] ? { title: meta["title"] } : {}),
       ...(meta["occurred_at"] ? { occurred_at: meta["occurred_at"] } : {}),
@@ -351,6 +357,7 @@ export function buildTaskMarkdown(
   structure?: IssueStructure,
 ): string {
   const freshItems = evidence.items.filter((i) => i.fresh && i.printable);
+  const limits = deskLimits(config);
   const lines: string[] = [
     `# Editorial Desk Assignment — ${config.publication.name}`,
     "",
@@ -366,6 +373,11 @@ export function buildTaskMarkdown(
     "2. Keep every quotation verbatim; never invent facts or alter quotes.",
     "3. Keep verbatim submissions intact inside `<blockquote class=\"literary-quote\" data-verbatim-submission=\"<source_id>\">`.",
     "4. Keep at most one dropcap, strictly on `#lead`'s first paragraph.",
+    "",
+    "## Edit, do not log",
+    "",
+    "Before you write, say in one line each: what today's paper is about, who will care about each thing you keep, what gets room, and what you leave out and why. Give a time only where the story needs it. Let a small message stay a small item.",
+    `The desk check reads the finished page. It returns a page where a change to a program leads although the circle has news; where more than ${limits.programs} short items or ${limits.program_chars} characters are about programs; where more than ${limits.chain} items in a row open with a clock time, or one story tells more than ${limits.times}; where a story outgrows its source; or where somebody's work, or a relation between two people, is told otherwise than the records show it.`,
     "",
     `## Fresh Printable Sources (${freshItems.length})`,
     "",
@@ -461,7 +473,7 @@ export function prepareDesk(
 export function composeDesk(
   homeDir: string,
   options: { runId: string; copyPath?: string; structurePath?: string },
-): { draftPath: string; structurePath: string; copyPath: string; report: GateReport } {
+): { draftPath: string; structurePath: string; copyPath: string; report: GateReport; desk: DeskResult } {
   const root = resolve(homeDir);
   const config = loadPressConfig(root);
   const evPath = join(root, "runs", options.runId, "evidence", "index.json");
@@ -489,7 +501,58 @@ export function composeDesk(
   const draftPath = join(deskDir, `issue-${String(evidence.issue).padStart(3, "0")}.html`);
   writeAtomic(draftPath, issueHtml);
   const report = verifyIssue({ issueHtml, config, evidence, priorHtmls, structure });
-  return { draftPath, structurePath, copyPath, report };
+  const desk = recordDeskTry(deskDir, structure.edition, issueHtml, report.mayShip, deskCheck(issueHtml, config, evidence), config);
+  return { draftPath, structurePath, copyPath, report, desk };
+}
+
+export interface DeskResult {
+  went: DeskRound;
+  verdict: DeskJudgement["verdict"];
+  /** The findings for the writer, to be handed over in one message with those of the other gates. */
+  lines: string[];
+  /** The version that goes out if the writer hands in no other; null while none could be sent. */
+  goesOut: string | null;
+}
+
+/** `desk/tries.json`: the round in progress. versions counts every page handed in, and names its file. */
+interface DeskLog {
+  edition: string;
+  versions: number;
+  tries: (DeskTry & { version: number })[];
+}
+
+/** Keep each version the writer hands in, and ask the kernel which one goes out. */
+function recordDeskTry(
+  deskDir: string,
+  edition: string,
+  issueHtml: string,
+  safe: boolean,
+  judgement: DeskJudgement,
+  config: PressConfig,
+): DeskResult {
+  const triesPath = join(deskDir, "tries.json");
+  const kept = existsSync(triesPath) ? readJsonFile<DeskLog>(triesPath) : null;
+  const log: DeskLog = kept?.edition === edition ? kept : { edition, versions: 0, tries: [] };
+  const allowed = config.desk_check?.tries;
+  const sha256 = sha256Hex(Buffer.from(issueHtml, "utf8"));
+  const file = (version: number): string => join(deskDir, "versions", `${version}.html`);
+  // Composing the same page again is no new try.
+  if (log.tries.at(-1)?.sha256 !== sha256) {
+    // Once a version goes out the round is over. Whoever hands in another page after that opens a new one.
+    const before = deskRound(log.tries, allowed).went;
+    if (before === "stands" || before === "earlier") log.tries = [];
+    log.versions += 1;
+    log.tries.push({ sha256, safe, reasons: judgement.reasons, version: log.versions });
+    writeAtomic(file(log.versions), issueHtml);
+    writeAtomic(triesPath, `${JSON.stringify(log, null, 2)}\n`);
+  }
+  const { went, sent } = deskRound(log.tries, allowed);
+  return {
+    went,
+    verdict: judgement.verdict,
+    lines: judgement.lines,
+    goesOut: sent === null ? null : file(log.tries[sent]!.version),
+  };
 }
 
 export function loadPriorArchiveHtmls(homeDir: string): string[] {
@@ -564,6 +627,8 @@ export function stageIssue(
     throw new Error(`Cannot stage issue ${options.issue}: ${report.failures.join("; ")}`);
   }
 
+  const judgement = deskCheck(issueHtml, config, evidence);
+
   const padded = String(options.issue).padStart(3, "0");
   const stagedHtmlPath = join(root, ".scheduled", `issue-${padded}-${options.targetDate}.html`);
   const stageReceiptPath = join(root, ".scheduled", `issue-${padded}-${options.targetDate}.stage.json`);
@@ -586,6 +651,7 @@ export function stageIssue(
     staged_at: new Date().toISOString(),
     canonical_file: stagedHtmlPath,
     bytes: bytes.length,
+    desk_check: { verdict: judgement.verdict, lines: judgement.lines },
   };
   writeAtomic(stageReceiptPath, `${JSON.stringify(receipt, null, 2)}\n`, 0o600);
 

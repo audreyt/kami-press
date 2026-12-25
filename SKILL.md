@@ -1,6 +1,6 @@
 ---
 name: kami-press
-version: 0.2.0
+version: 0.3.0
 description: Portable, zero-PII community and family periodical press powered by a formally verified Bend shipping kernel. Works across zero-code chat assistants (Muse, Grok Bot, ChatGPT/Claude Projects), coding/agent CLIs (OpenClaw, Hermes Agent, OpenCode, Pi), and autonomous servers. Use when a bounded circle wants a shared single-sheet periodical; for personalised per-recipient letters with an individual aside, use kami-paper.
 ---
 
@@ -10,7 +10,7 @@ description: Portable, zero-PII community and family periodical press powered by
 
 **kami-press** turns small-circle notes, group messages, public links, calendar items, and official alerts into a calm, mobile-first, single-file HTML periodical without inventing facts, stretching consent, reusing yesterday's quotes silently, or losing delivery accountability.
 
-Its shipping state machine (`kernel/press_kernel.bend`) is formally proved in [Bend](https://bend-lang.com) and compiled to offline JavaScript (`kernel/press_kernel.generated.mjs`). Decisions over review blockers, repair loop termination, and finalisation attestation live in that proved kernel, not in an LLM prompt. The same kernel also carries the **endoskeletal desk** rules: before copy exists, it assigns each frozen evidence item its material (`copy` / `verbatim` / `calendar` / `hold`, consent and freshness first) and seat (`lead` / `second` / `brief` / `verbatim` / `calendar`), and the controller composes the HTML from the writer's plain-text `copy.json`.
+Its shipping state machine (`kernel/press_kernel.bend`) is formally proved in [Bend](https://bend-lang.com) and compiled to offline JavaScript (`kernel/press_kernel.generated.mjs`). Decisions over review blockers, repair loop termination, and finalisation attestation live in that proved kernel, not in an LLM prompt. The same kernel also carries the **endoskeletal desk** rules: before copy exists, it assigns each frozen evidence item its material (`copy` / `verbatim` / `calendar` / `hold`, consent and freshness first) and seat (`lead` / `second` / `brief` / `verbatim` / `calendar`), and the controller composes the HTML from the writer's plain-text `copy.json`. A second proved kernel, the **desk check** (`kernel/desk-check/`), reads the finished page and returns one that lists its sources instead of telling what the day was about.
 
 ---
 
@@ -61,6 +61,7 @@ Before collecting material or setting up any schedule, the circle answers four q
 - **Collector (`collect`)** freezes immutable evidence after the last *proven* delivery timestamp.
 - **Structure (`desk`)** runs the proved kernel seating rules over that frozen evidence *before* any copy is written: unprintable or stale material is held, a verbatim submission sits only in a verbatim blockquote, a calendar item sits in the schedule, and the first two copy items open lead and second (later copy is brief). `desk` writes `structure.json` plus a blank `copy.template.json` bound to its edition digest, and `TASK.md` lists the seats; a seat with no source is declared as a gap and must not be invented.
 - **Writer (`desk` + `compose`)** fills only plain text into the seats of `copy.json` (no markup, links, dates or seat choices); `compose` validates the copy against the structure, supplies links, verbatim text, calendar weekdays, palette and masthead, emits the issue HTML, and then verifies it. It edits only the candidate HTML in an isolated desk directory with a protected-state integrity seal guarding charters, consent ledgers, and prior issues.
+- **Desk check (`compose`)** reads the finished page with the frozen evidence, uses no model, and hands its lines to the writer in the same message as the other gates' findings (`desk_check` in the output). `went: "returned"` (exit code 1) asks for another version. After two returns of pages that could be sent, `goesOut` names the lightest one and the exit code is 0; tell the keeper which faults are left. Never edit the page to satisfy a number: choose what to leave out.
 - **Reviewer (`verify` + Bend `kernel/`)** checks provenance, verbatim quotes, media EXIF/XMP scrub, WCAG contrast, accent rotation, calendar weekday alignment, and (when a structure is present) that the issue matches its endoskeletal structure without rewriting writer prose on the fly.
 - **Sender (`stage` -> `confirm-send` -> `record-delivery`)** freezes `0400` bytes by SHA-256 and never edits issue prose or advances the issue counter without delivery proof.
 
@@ -69,6 +70,7 @@ Before collecting material or setting up any schedule, the circle answers four q
 |---|---|---|---|
 | Sourcing & quotes | Stay inside pasted/frozen evidence | Exact substring + consent + freshness gates | Answer overrides & disputes |
 | Issue structure | Fill the seats, do not invent copy for a gap | Bend seating rules + edition-bound copy + structure binding check | Choose the circle's sections in CHARTER |
+| Editing | Say what today's paper is about; leave the rest out | Bend desk check: a log goes back twice, then the lightest version goes out marked | Set `desk_check.limits` from issues the readers liked; judge whether the paper is any good |
 | Ledger & charter integrity | Do not modify prior issues or ledgers | Protected-state integrity seal refuses altered runs | Review `CHARTER.md` & `overrides.md` |
 | Delivery safety | Ask before sending | Multi-flag `--confirm SEND-ISSUE-N` + SHA match; `0400` freeze; no network send inside CLI | Verify external platform receipt & hold the off-switch |
 

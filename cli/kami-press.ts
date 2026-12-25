@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
+import { deskCheck } from "../engine/desk_check";
 import { verifyIssue } from "../engine/gates";
 import type { DeliveryProof, EvidenceBundle, IssueStructure } from "../engine/types";
 import {
@@ -127,18 +128,21 @@ function main(): number {
         ...(copyPath !== undefined ? { copyPath } : {}),
         ...(structurePath !== undefined ? { structurePath } : {}),
       });
+      // The writer hears of everything at once: the gates' failures and the desk check's lines.
+      const ok = res.report.mayShip && res.desk.went !== "returned";
       console.log(
         JSON.stringify({
-          ok: res.report.mayShip,
+          ok,
           draftPath: res.draftPath,
           structurePath: res.structurePath,
           copyPath: res.copyPath,
           passed: res.report.passed,
           mayShip: res.report.mayShip,
           failures: res.report.failures,
+          desk_check: res.desk,
         }),
       );
-      return res.report.mayShip ? 0 : 1;
+      return ok ? 0 : 1;
     }
 
     case "verify": {
@@ -189,12 +193,18 @@ function main(): number {
         ...(structure !== undefined ? { structure } : {}),
       });
 
+      const desk = evidence !== undefined ? deskCheck(issueHtml, config, evidence) : undefined;
+
       if (jsonOut) {
-        console.log(JSON.stringify(report, null, 2));
+        console.log(
+          JSON.stringify({ ...report, ...(desk ? { desk_check: { verdict: desk.verdict, lines: desk.lines } } : {}) }, null, 2),
+        );
       } else {
         for (const check of report.checks) {
           console.log(`${check.passed ? "PASS" : "FAIL"}  ${check.name} — ${check.detail}`);
         }
+        // The desk check advises. Whether a version is returned to the writer is decided by compose.
+        for (const line of desk?.lines ?? []) console.log(`DESK  ${line}`);
         console.log(`\nmayShip=${report.mayShip} identity=${report.artifactIdentity.slice(0, 16)}...`);
       }
       return report.mayShip ? 0 : 1;

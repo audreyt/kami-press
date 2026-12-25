@@ -93,7 +93,14 @@ export function buildStructure(config: PressConfig, evidence: EvidenceBundle): I
     verbatim: [],
     calendar: [],
   };
-  let copyOrdinal = 0;
+  // A change to a program does not open the paper while the circle has news of its own (the desk-check law
+  // a_program_never_leads_over_family_news), so activity is seated after all other copy.
+  const copyOrder = new Map(
+    evidence.items
+      .filter((item) => materialOf(item.kind, item.printable, item.fresh, item.verbatim_submission) === "copy")
+      .sort((a, b) => Number(a.kind === "activity") - Number(b.kind === "activity"))
+      .map((item, ordinal) => [item.source_id, ordinal]),
+  );
   for (const item of evidence.items) {
     const material = materialOf(item.kind, item.printable, item.fresh, item.verbatim_submission);
     if (material !== "copy" && material !== "verbatim" && material !== "calendar" && material !== "hold") {
@@ -117,12 +124,11 @@ export function buildStructure(config: PressConfig, evidence: EvidenceBundle): I
       assignments.push(base);
       continue;
     }
-    const rawSeat = seatOf(material, material === "copy" ? copyOrdinal : 0);
+    const rawSeat = seatOf(material, copyOrder.get(item.source_id) ?? 0);
     if (rawSeat !== "lead" && rawSeat !== "second" && rawSeat !== "brief" && rawSeat !== "verbatim" && rawSeat !== "calendar") {
       throw new StructureError(`kernel returned an unknown seat: ${rawSeat}`);
     }
     const seat: DeskSeat = rawSeat;
-    if (material === "copy") copyOrdinal += 1;
     assignments.push({ ...base, seat });
     seats[seat].push(item.source_id);
   }
@@ -522,11 +528,15 @@ ${items.join("\n")}
     );
   }
 
+  // Official text is printed whole, so the paper first says in its own words what it is (law required_text_needs_a_plain_sentence).
   const alertsHtml = evidence.alerts
-    .map(
-      (alert) =>
-        `      <p class="weather-note"><strong>${escapeHtml(alert.title)}</strong> — ${escapeHtml(alert.overview)}</p>`,
-    )
+    .map((alert) => {
+      const until = alert.validto.trim();
+      const plain = zh
+        ? `有一則官方通知生效中${until ? `，到 ${until} 為止` : ""}，原文如下：`
+        : `An official notice is in force${until ? ` until ${until}` : ""}. It reads:`;
+      return `      <p class="weather-note"><strong>${escapeHtml(alert.title)}</strong> — ${escapeHtml(plain)} ${escapeHtml(alert.overview)}</p>`;
+    })
     .join("\n");
   sections.push(
     `    <section class="section-block" id="weather">

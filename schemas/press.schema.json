@@ -56,6 +56,18 @@
             }
           }
         },
+        "relations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["members", "words"],
+            "properties": {
+              "members": { "type": "array", "minItems": 2, "items": { "type": "string", "minLength": 1 } },
+              "words": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+            }
+          }
+        },
         "privacy": {
           "type": "object",
           "additionalProperties": false,
@@ -125,6 +137,28 @@
               "core": { "type": "boolean" },
               "home_area_pattern": { "type": "string" }
             }
+          }
+        }
+      }
+    },
+    "desk_check": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tries": { "type": "integer", "minimum": 0 },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "programs": { "type": "integer", "minimum": 0 },
+            "program_chars": { "type": "integer", "minimum": 0 },
+            "chain": { "type": "integer", "minimum": 0 },
+            "quote": { "type": "integer", "minimum": 0 },
+            "twice": { "type": "integer", "minimum": 0 },
+            "stretch": { "type": "integer", "minimum": 1 },
+            "small": { "type": "integer", "minimum": 0 },
+            "again": { "type": "integer", "minimum": 1 },
+            "times": { "type": "integer", "minimum": 0 }
           }
         }
       }

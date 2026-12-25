@@ -34,6 +34,7 @@
           "printable": { "type": "boolean" },
           "verbatim_submission": { "type": "boolean" },
           "preview_required": { "type": "boolean" },
+          "act": { "enum": ["wrote", "opened", "merged", "spoke", "moved"] },
           "text": { "type": "string" },
           "links": {
             "type": "array",

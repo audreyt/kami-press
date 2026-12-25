@@ -52,6 +52,12 @@ const KERNELS: KernelSource[] = [
     proof: "PROOF.bend",
     inputs: ["LAWS.bend", "PROOF.bend", "kernel/press_kernel.bend"],
   },
+  {
+    kernel: "kernel/desk-check/kernel.bend",
+    generated: "kernel/desk-check/kernel.generated.mjs",
+    proof: "kernel/desk-check/PROOF.bend",
+    inputs: ["LAWS.bend", "PROOF.bend", "kernel.bend", "papers.bend"].map((file) => `kernel/desk-check/${file}`),
+  },
 ];
 const LOCK_BYTES = readFileSync(join(ROOT, "bend-compiler.lock.json"));
 const LOCK: CompilerLock = JSON.parse(LOCK_BYTES.toString());

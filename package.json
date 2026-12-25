@@ -1,6 +1,6 @@
 {
   "name": "kami-press",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Portable, zero-PII periodical press kit backed by a formally proved Bend shipping-decision kernel, deterministic provenance/layout gates, and three progressive tiers (Muse/Grok Bot -> agent CLI -> autonomous press).",
   "type": "module",
   "license": "CC0-1.0",
