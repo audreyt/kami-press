@@ -1,7 +1,7 @@
 /**
- * Compiler ABI for press_kernel.generated.mjs (Bend 2.0.16).
+ * Compiler ABI for press_kernel.generated.mjs (Bend 2.0.41).
  *
- * Bool/String are native; Nat is bigint; datatypes are tagged
+ * Bool/String are native; Nat is a number from 0 to 2^53; datatypes are tagged
  * `{ $: "Ctor", field: value }`; List is `{ $: "Nil" }` /
  * `{ $: "Con", head, tail }`; PressStages is `{ $: "Stages", ... }`.
  * Dotted def names are flat keys on the default export (`"Route.read"`).
@@ -91,52 +91,52 @@ export type BendStages = {
 };
 
 export interface PressKernelGenerated {
-  QA_ROUNDS: () => bigint;
+  QA_ROUNDS: () => number;
   isKnownRoute: (route: string) => boolean;
-  attemptsExhausted: (attempt: bigint, maxAttempts: bigint) => boolean;
+  attemptsExhausted: (attempt: number, maxAttempts: number) => boolean;
   decideReviewStep: (
     route: Route,
     failsafe: boolean,
     integrityVerdict: Verdict,
-    integrityBlockers: bigint,
-    attempt: bigint,
-    maxAttempts: bigint,
-    hardBlockers: bigint,
+    integrityBlockers: number,
+    attempt: number,
+    maxAttempts: number,
+    hardBlockers: number,
   ) => ReviewStep;
-  hardBlockerCount: (hardDimensionFailed: boolean, blockers: bigint) => bigint;
+  hardBlockerCount: (hardDimensionFailed: boolean, blockers: number) => number;
   decideRepairMode: (
-    seenCount: bigint,
+    seenCount: number,
     hasDeterministicFix: boolean,
-    attemptsLeft: bigint,
+    attemptsLeft: number,
   ) => RepairMode;
   repairPathUsable: (
     pathPresent: boolean,
-    diagnosticRevision: bigint,
-    candidateRevision: bigint,
+    diagnosticRevision: number,
+    candidateRevision: number,
   ) => boolean;
   repairLoopStatus: (seen: BendList<string>, current: string) => LoopStatus;
   decideQaRound: (
     passed: boolean,
     status: LoopStatus,
     sanitizeChanged: boolean,
-    round: bigint,
-    maxRounds: bigint,
+    round: number,
+    maxRounds: number,
   ) => QaStep;
   decideFinalCheck: (
     loopCompleted: boolean,
     lastAction: QaAction,
-    qaCalls: bigint,
-    maxRounds: bigint,
+    qaCalls: number,
+    maxRounds: number,
   ) => FinalCheck;
   decideFinalReview: (verdict: FVerdict) => FReview;
   qualityEvidenceComplete: (
-    expected: bigint,
-    checked: bigint,
-    unresolved: bigint,
+    expected: number,
+    checked: number,
+    unresolved: number,
   ) => boolean;
   visionEvidenceComplete: (
-    expected: bigint,
-    checked: bigint,
+    expected: number,
+    checked: number,
     conformance: boolean,
   ) => boolean;
   identityMatches: (expected: string, actual: string) => boolean;
@@ -146,7 +146,7 @@ export interface PressKernelGenerated {
     attestedIdentity: string,
   ) => boolean;
   classify: (kind: string, printable: boolean, fresh: boolean, verbatim: boolean) => Material;
-  seat: (material: Material, ordinal: bigint) => Seat;
+  seat: (material: Material, ordinal: number) => Seat;
   "Material.read": (s: string) => Material;
   "Route.read": (s: string) => Route;
   "Verdict.read": (s: string) => Verdict;

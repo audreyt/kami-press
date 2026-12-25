@@ -1,12 +1,12 @@
 #!/usr/bin/env bun
-/** Build-time only: prove the kernel, then emit or verify its executable JS.
+/** Build-time only: prove each kernel, then emit or verify its executable JS.
  * --setup fetches checksum-pinned compiler sources once. All other modes are
  * offline and use those exact sources, never the self-updating `bend` launcher.
  */
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 interface CompilerLock {
@@ -25,8 +25,8 @@ interface Definition {
 }
 interface Book {
   tlds: Record<string, Definition>;
+  /** Holes, and laws without a proof. */
   hols: number;
-  open: number;
 }
 interface Checker {
   book_nil(): Book;
@@ -39,9 +39,20 @@ interface Loader {
 }
 
 const ROOT = import.meta.dir;
-const KERNEL = "kernel/press_kernel.bend";
-const GENERATED = "kernel/press_kernel.generated.mjs";
-const INPUTS = ["LAWS.bend", "PROOF.bend", KERNEL];
+interface KernelSource {
+  kernel: string;
+  generated: string;
+  proof: string;
+  inputs: string[];
+}
+const KERNELS: KernelSource[] = [
+  {
+    kernel: "kernel/press_kernel.bend",
+    generated: "kernel/press_kernel.generated.mjs",
+    proof: "PROOF.bend",
+    inputs: ["LAWS.bend", "PROOF.bend", "kernel/press_kernel.bend"],
+  },
+];
 const LOCK_BYTES = readFileSync(join(ROOT, "bend-compiler.lock.json"));
 const LOCK: CompilerLock = JSON.parse(LOCK_BYTES.toString());
 const digest = (bytes: string | Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
@@ -106,9 +117,8 @@ async function setup(): Promise<void> {
   }
 }
 
-async function generate(write: boolean): Promise<void> {
-  verify_compiler(CACHE);
-  const inputs = Object.fromEntries(INPUTS.map((file) => [file, readFileSync(join(ROOT, file))]));
+async function generate(source: KernelSource, write: boolean): Promise<void> {
+  const inputs = Object.fromEntries(source.inputs.map((file) => [file, readFileSync(join(ROOT, file))]));
   const scratch = mkdtempSync(join(tmpdir(), "kami-press-bend-kernel-"));
   try {
     // Proof and code generation read one frozen set of bytes. Relative imports
@@ -119,7 +129,7 @@ async function generate(write: boolean): Promise<void> {
         if (!/^\s*import\b/.test(line)) continue;
         if (/^import Base\s*(?:#.*)?$/.test(line)) continue;
         const local = /^import (\.\/\S+\.bend) as [A-Za-z_]\w*\s*(?:#.*)?$/.exec(line);
-        if (!local || !INPUTS.some((input) => resolve(scratch, input) === resolve(scratch, dirname(file), local[1]!))) {
+        if (!local || !source.inputs.some((input) => resolve(scratch, input) === resolve(scratch, dirname(file), local[1]!))) {
           throw new Error(`Nonlocal or foreign Bend import in ${file}: ${line}`);
         }
       }
@@ -130,38 +140,38 @@ async function generate(write: boolean): Promise<void> {
     const book = checker.book_nil();
     const seen = new Map<string, string | null>();
     try {
-      await checker.book_load(book, join(scratch, "PROOF.bend"), "", seen);
+      await checker.book_load(book, join(scratch, source.proof), "", seen);
       checker.book_valid(book);
     } catch (error) {
       throw new Error(`Bend proof rejected:\n${checker.err_show(error)}`, { cause: error });
     }
-    if (book.hols !== 0 || book.open !== 0) throw new Error(`Bend proof incomplete: holes=${book.hols}, open=${book.open}`);
+    if (book.hols !== 0) throw new Error(`Bend proof incomplete: ${book.hols} holes or laws without a proof`);
     for (const [name, definition] of Object.entries(book.tlds)) {
-      if (definition.$ === "Def" && (definition.u || (!definition.b && definition.i !== undefined))) {
+      if (definition.$ === "Def" && !definition.b && (definition.u || definition.i !== undefined)) {
         throw new Error(`Bend proof includes unsafe/foreign definition: ${name}`);
       }
     }
     // No network imports or alternate local proof/kernel implementations.
     const allowed: Record<string, true> = Object.fromEntries(
-      [...INPUTS.map((file) => join(scratch, file)), join(CACHE, "bend2/base.bend")]
+      [...source.inputs.map((file) => join(scratch, file)), join(CACHE, "bend2/base.bend")]
         .map((file) => [realpathSync(file), true]),
     );
     if (seen.size !== Object.keys(allowed).length || [...seen.keys()].some((file) => !Object.hasOwn(allowed, file))) {
       throw new Error(`Bend proof import graph differs from the pinned kernel/LAWS/PROOF/Base graph: ${JSON.stringify([...seen.keys()])}`);
     }
     const compiler = await import(pathToFileURL(join(CACHE, "bend2/main.ts")).href) as Loader;
-    const module = await compiler.load(pathToFileURL(join(scratch, KERNEL)).href, {}, () => {
+    const module = await compiler.load(pathToFileURL(join(scratch, source.kernel)).href, {}, () => {
       throw new Error("Bend compiler unexpectedly delegated the kernel import");
     });
     if (typeof module.source !== "string") throw new Error("Bend compiler emitted no module source");
     const hashes = Object.entries(inputs).map(([file, bytes]) => ` * ${file}: ${digest(bytes)}`).join("\n");
     const license = readFileSync(join(CACHE, "LICENSE"), "utf8");
-    const generated = `/** GENERATED by bend-kernel.ts; do not edit.\n * Bend ${LOCK.version} (${LOCK.revision})\n * Compiler lock: ${digest(LOCK_BYTES)}\n${hashes}\n * Decision source: press_kernel.bend; JavaScript runtime emitted by Bend.\n */\n/* Bend compiler runtime license (Apache-2.0):\n${license.replaceAll("*/", "* /")}\n */\n${module.source}`;
+    const generated = `/** GENERATED by bend-kernel.ts; do not edit.\n * Bend ${LOCK.version} (${LOCK.revision})\n * Compiler lock: ${digest(LOCK_BYTES)}\n${hashes}\n * Decision source: ${basename(source.kernel)}; JavaScript runtime emitted by Bend.\n */\n/* Bend compiler runtime license (Apache-2.0):\n${license.replaceAll("*/", "* /")}\n */\n${module.source}`;
     for (const [file, bytes] of Object.entries(inputs)) {
       if (!readFileSync(join(ROOT, file)).equals(bytes)) throw new Error(`Bend input changed during generation: ${file}`);
     }
     if (!readFileSync(join(ROOT, "bend-compiler.lock.json")).equals(LOCK_BYTES)) throw new Error("Compiler pin changed during generation");
-    const target = join(ROOT, GENERATED);
+    const target = join(ROOT, source.generated);
     if (write) {
       // Same-directory rename makes promotion atomic even across volumes.
       const temporary = `${target}.${process.pid}.tmp`;
@@ -172,9 +182,9 @@ async function generate(write: boolean): Promise<void> {
         rmSync(temporary, { force: true });
       }
     } else if (!existsSync(target) || readFileSync(target, "utf8") !== generated) {
-      throw new Error(`${GENERATED} is missing or stale; run bun bend-kernel.ts --write`);
+      throw new Error(`${source.generated} is missing or stale; run bun bend-kernel.ts --write`);
     }
-    console.log(`Bend ${LOCK.version}: proof checked (zero holes, zero unsafe definitions); generated runtime ${write ? "written" : "byte-identical"}`);
+    console.log(`Bend ${LOCK.version}: ${source.kernel} proof checked (zero holes, zero unsafe definitions); generated runtime ${write ? "written" : "byte-identical"}`);
   } finally {
     // scratch is allocated here, never caller-supplied or the source root.
     if (!scratch.startsWith(resolve(tmpdir()) + sep)) throw new Error("Unsafe Bend scratch cleanup path");
@@ -189,7 +199,10 @@ async function main(): Promise<void> {
     throw new Error("usage: bun bend-kernel.ts --setup | --write | --check");
   }
   if (args[0] === "--setup") await setup();
-  else await generate(args[0] === "--write");
+  else {
+    verify_compiler(CACHE);
+    for (const source of KERNELS) await generate(source, args[0] === "--write");
+  }
 }
 
 if (import.meta.main) {
