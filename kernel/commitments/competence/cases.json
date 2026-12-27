@@ -1,0 +1,8 @@
+[
+  {"fn":"waiver","args":[true,true,15],"expected":true},
+  {"fn":"waiver","args":[false,true,15],"expected":false},
+  {"fn":"waiver","args":[true,false,15],"expected":false},
+  {"fn":"waiver","args":[true,true,16],"expected":false},
+  {"fn":"flood_verified","args":[false],"expected":9},
+  {"fn":"flood_verified","args":[true],"expected":10}
+]

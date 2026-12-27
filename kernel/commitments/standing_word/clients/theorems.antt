@@ -1,0 +1,499 @@
+-- Hand-written AnTT proofs for all 14 standing_word laws that require induction
+-- over NightEventList, NoteList, or NatList beyond b2r's automatic search.
+-- Every exported `pub law-*` matches its emitted statement in proofs/Lib.antt
+-- word for word, with zero axioms, zero holes, and default native ext (nat).
+
+from Rattle.core.specs.Lemmas.Auto use with_elements as default_tactic
+use Rattle.standing_word.specs as specs
+from RattleGenerated.Prelude use Bool, cond, eqb, false, not, true, ℕ, ◌&&◌, ◌||◌, ◌≡◌
+from std.Path use refl
+
+-- ---------------------------------------------------------------------------
+-- 1. NatList and NoteList lemmas
+-- ---------------------------------------------------------------------------
+
+hasNat_addNat_self : (xs : specs.NatList) → (x : ℕ) → specs.hasNat (specs.addNat xs x) x ≡ true
+unfolding specs.hasNat specs.addNat
+hasNat_addNat_self xs x = grind (default_tactic)
+
+hasNat_addNat_keep : (xs : specs.NatList) → (y x : ℕ) →
+  specs.hasNat xs x ≡ true →
+  specs.hasNat (specs.addNat xs y) x ≡ true
+unfolding specs.hasNat specs.addNat
+hasNat_addNat_keep xs y x hx = grind (default_tactic)
+
+hasNote_snoc_self : (xs : specs.NoteList) → (id : ℕ) → (d : specs.Text) →
+  specs.hasNote (specs.snocNote xs (specs.MkNote id d)) id ≡ true
+unfolding specs.hasNote specs.snocNote
+hasNote_snoc_self specs.MNil id d = grind (default_tactic)
+hasNote_snoc_self (specs.MCon (specs.MkNote nid dir) tail) id d =
+  grind (default_tactic, hasNote_snoc_self tail id d)
+
+hasNote_snoc_keep : (xs : specs.NoteList) → (n : specs.Note) → (id : ℕ) →
+  specs.hasNote xs id ≡ true →
+  specs.hasNote (specs.snocNote xs n) id ≡ true
+unfolding specs.hasNote specs.snocNote
+hasNote_snoc_keep specs.MNil n id h = grind (default_tactic)
+hasNote_snoc_keep (specs.MCon (specs.MkNote nid dir) tail) n id h =
+  grind (default_tactic, hasNote_snoc_keep tail n id)
+
+hasNote_snoc_other_false : (xs : specs.NoteList) → (nid : ℕ) → (d : specs.Text) → (id : ℕ) →
+  specs.hasNote xs id ≡ false → eqb nid id ≡ false →
+  specs.hasNote (specs.snocNote xs (specs.MkNote nid d)) id ≡ false
+unfolding specs.hasNote specs.snocNote
+hasNote_snoc_other_false specs.MNil nid d id hxs hne = grind (default_tactic)
+hasNote_snoc_other_false (specs.MCon (specs.MkNote hid hdir) tail) nid d id hxs hne =
+  grind (default_tactic, hasNote_snoc_other_false tail nid d id)
+
+hasNote_remove_self : (xs : specs.NoteList) → (id : ℕ) →
+  specs.hasNote (specs.removeNote xs id) id ≡ false
+unfolding specs.hasNote specs.removeNote
+hasNote_remove_self specs.MNil id = refl
+hasNote_remove_self (specs.MCon (specs.MkNote nid dir) tail) id =
+  grind (default_tactic, hasNote_remove_self tail id)
+
+hasNote_remove_other : (xs : specs.NoteList) → (wid id : ℕ) →
+  specs.hasNote xs id ≡ true → eqb wid id ≡ false →
+  specs.hasNote (specs.removeNote xs wid) id ≡ true
+unfolding specs.hasNote specs.removeNote
+hasNote_remove_other specs.MNil wid id h hne = grind (default_tactic)
+hasNote_remove_other (specs.MCon (specs.MkNote nid dir) tail) wid id h hne =
+  grind (default_tactic, hasNote_remove_other tail wid id)
+
+hasNote_remove_false : (xs : specs.NoteList) → (wid id : ℕ) →
+  specs.hasNote xs id ≡ false →
+  specs.hasNote (specs.removeNote xs wid) id ≡ false
+unfolding specs.hasNote specs.removeNote
+hasNote_remove_false specs.MNil wid id h = refl
+hasNote_remove_false (specs.MCon (specs.MkNote nid dir) tail) wid id h =
+  grind (default_tactic, hasNote_remove_false tail wid id)
+
+-- ---------------------------------------------------------------------------
+-- 2. lookup lemmas (content preservation)
+-- ---------------------------------------------------------------------------
+
+lookup_of_hasNote_false : (xs : specs.NoteList) → (id : ℕ) →
+  specs.hasNote xs id ≡ false →
+  specs.lookup xs id ≡ specs.SNone
+unfolding specs.hasNote specs.lookup
+lookup_of_hasNote_false specs.MNil id h = refl
+lookup_of_hasNote_false (specs.MCon (specs.MkNote nid dir) tail) id h =
+  grind (default_tactic, lookup_of_hasNote_false tail id)
+
+lookup_snoc_new : (xs : specs.NoteList) → (id : ℕ) → (d : specs.Text) →
+  specs.hasNote xs id ≡ false →
+  specs.lookup (specs.snocNote xs (specs.MkNote id d)) id ≡ specs.SSome d
+unfolding specs.hasNote specs.lookup specs.snocNote
+lookup_snoc_new specs.MNil id d h = grind (default_tactic)
+lookup_snoc_new (specs.MCon (specs.MkNote nid dir) tail) id d h =
+  grind (default_tactic, lookup_snoc_new tail id d)
+
+lookup_snoc_keep : (xs : specs.NoteList) → (n : specs.Note) → (id : ℕ) → (d : specs.Text) →
+  specs.lookup xs id ≡ specs.SSome d →
+  specs.lookup (specs.snocNote xs n) id ≡ specs.SSome d
+unfolding specs.lookup specs.snocNote
+lookup_snoc_keep specs.MNil n id d h = grind (default_tactic)
+lookup_snoc_keep (specs.MCon (specs.MkNote nid dir) tail) n id d h =
+  grind (default_tactic, lookup_snoc_keep tail n id d)
+
+lookup_remove_other : (xs : specs.NoteList) → (wid id : ℕ) → (d : specs.Text) →
+  specs.lookup xs id ≡ specs.SSome d → eqb wid id ≡ false →
+  specs.lookup (specs.removeNote xs wid) id ≡ specs.SSome d
+unfolding specs.lookup specs.removeNote
+lookup_remove_other specs.MNil wid id d h hne = grind (default_tactic)
+lookup_remove_other (specs.MCon (specs.MkNote nid dir) tail) wid id d h hne =
+  grind (default_tactic, lookup_remove_other tail wid id d)
+
+-- ---------------------------------------------------------------------------
+-- 3. Uniqueness and order (comesBefore) lemmas
+-- ---------------------------------------------------------------------------
+
+unique_snoc : (xs : specs.NoteList) → (id : ℕ) → (d : specs.Text) →
+  specs.uniqueNotes xs ≡ true → specs.hasNote xs id ≡ false →
+  specs.uniqueNotes (specs.snocNote xs (specs.MkNote id d)) ≡ true
+unfolding specs.uniqueNotes specs.hasNote specs.snocNote
+unique_snoc specs.MNil id d hu habs = refl
+unique_snoc (specs.MCon (specs.MkNote nid dir) tail) id d hu habs =
+  grind (default_tactic, hasNote_snoc_other_false tail id d nid, unique_snoc tail id d)
+
+unique_remove : (xs : specs.NoteList) → (wid : ℕ) →
+  specs.uniqueNotes xs ≡ true →
+  specs.uniqueNotes (specs.removeNote xs wid) ≡ true
+unfolding specs.uniqueNotes specs.removeNote
+unique_remove specs.MNil wid hu = refl
+unique_remove (specs.MCon (specs.MkNote nid dir) tail) wid hu =
+  grind (default_tactic, hasNote_remove_false tail wid nid, unique_remove tail wid)
+
+comesBefore_snoc_new : (xs : specs.NoteList) → (a b : ℕ) → (db : specs.Text) →
+  specs.hasNote xs a ≡ true → specs.hasNote xs b ≡ false →
+  specs.comesBefore (specs.snocNote xs (specs.MkNote b db)) a b ≡ true
+unfolding specs.comesBefore specs.hasNote specs.snocNote
+comesBefore_snoc_new specs.MNil a b db ha hb = grind (default_tactic)
+comesBefore_snoc_new (specs.MCon (specs.MkNote nid dir) tail) a b db ha hb =
+  grind (default_tactic, hasNote_snoc_self tail b db, comesBefore_snoc_new tail a b db)
+
+comesBefore_snoc_keep : (xs : specs.NoteList) → (n : specs.Note) → (a b : ℕ) →
+  specs.comesBefore xs a b ≡ true →
+  specs.comesBefore (specs.snocNote xs n) a b ≡ true
+unfolding specs.comesBefore specs.snocNote
+comesBefore_snoc_keep specs.MNil n a b h = grind (default_tactic)
+comesBefore_snoc_keep (specs.MCon (specs.MkNote nid dir) tail) n a b h =
+  grind (default_tactic, hasNote_snoc_keep tail n b, comesBefore_snoc_keep tail n a b)
+
+comesBefore_remove_other : (xs : specs.NoteList) → (wid a b : ℕ) →
+  specs.comesBefore xs a b ≡ true → eqb wid a ≡ false → eqb wid b ≡ false →
+  specs.comesBefore (specs.removeNote xs wid) a b ≡ true
+unfolding specs.comesBefore specs.removeNote
+comesBefore_remove_other specs.MNil wid a b h hnea hneb = grind (default_tactic)
+comesBefore_remove_other (specs.MCon (specs.MkNote nid dir) tail) wid a b h hnea hneb =
+  grind (default_tactic, hasNote_remove_other tail wid b, comesBefore_remove_other tail wid a b)
+
+-- ---------------------------------------------------------------------------
+-- 4. Bank, preservesIds, and keepAnswered lemmas
+-- ---------------------------------------------------------------------------
+
+preservesIds_lookup : (prev : specs.NatList) → (notes : specs.NoteList) → (answered : specs.NatList) → (id : ℕ) →
+  specs.preservesIds prev notes answered ≡ true →
+  specs.hasNat prev id ≡ true →
+  specs.hasNote notes id ≡ true →
+  specs.hasNat answered id ≡ true
+unfolding specs.preservesIds specs.hasNat specs.implies
+preservesIds_lookup specs.NNil notes answered id hp hin hnote = grind (default_tactic)
+preservesIds_lookup (specs.NCon head tail) notes answered id hp hin hnote =
+  grind (default_tactic, preservesIds_lookup tail notes answered id)
+
+keepAnswered_has : (answered given : specs.NatList) → (bank : specs.Bank) → (id : ℕ) →
+  specs.hasNat answered id ≡ true →
+  specs.bankAnswers bank id ≡ true →
+  specs.hasNat (specs.keepAnswered answered given bank) id ≡ true
+unfolding specs.keepAnswered specs.hasNat
+keepAnswered_has specs.NNil given bank id ha hb = grind (default_tactic)
+keepAnswered_has (specs.NCon head tail) given bank id ha hb =
+  grind (default_tactic, keepAnswered_has tail given bank id)
+
+keepAnswered_absent : (answered given : specs.NatList) → (bank : specs.Bank) → (id : ℕ) →
+  specs.hasNat given id ≡ false →
+  specs.bankAnswers bank id ≡ false →
+  specs.hasNat (specs.keepAnswered answered given bank) id ≡ false
+unfolding specs.keepAnswered specs.hasNat
+keepAnswered_absent specs.NNil given bank id hg hb = refl
+keepAnswered_absent (specs.NCon head tail) given bank id hg hb =
+  grind (default_tactic, keepAnswered_absent tail given bank id)
+
+-- ---------------------------------------------------------------------------
+-- 5. Step & trace lemmas + all 14 laws (word-for-word from proofs/Lib.antt)
+-- ---------------------------------------------------------------------------
+
+-- 5.1 remembered, remembered_existing, newest_word_can_win_by_stays
+lookup_step : (s : specs.Night) → (e : specs.NightEvent) → (id : ℕ) → (d : specs.Text) →
+  specs.lookup (specs.nightNotes s) id ≡ specs.SSome d →
+  specs.notRemoved (specs.ECon e specs.ENil) id ≡ true →
+  specs.lookup (specs.nightNotes (specs.step s e)) id ≡ specs.SSome d
+unfolding specs.nightNotes specs.notRemoved specs.step
+lookup_step (specs.MkNight notes withdrawn locks bank) (specs.Heard (specs.MkNote nid dir)) id d hl ew =
+  grind (default_tactic, lookup_snoc_keep notes (specs.MkNote nid dir) id d)
+lookup_step (specs.MkNight notes withdrawn locks bank) (specs.Withdrawn wid) id d hl ew =
+  grind (default_tactic, lookup_remove_other notes wid id d)
+lookup_step (specs.MkNight notes withdrawn locks bank) (specs.Replaced old by) id d hl ew =
+  grind (default_tactic, lookup_remove_other notes old id d)
+lookup_step (specs.MkNight notes withdrawn locks bank) (specs.Locked sec) id d hl ew = hl
+lookup_step (specs.MkNight notes withdrawn locks bank) (specs.Ran kind paper given answered kl gp) id d hl ew =
+  grind (default_tactic)
+
+lookup_trace : (es : specs.NightEventList) → (s : specs.Night) → (id : ℕ) → (d : specs.Text) →
+  specs.lookup (specs.nightNotes s) id ≡ specs.SSome d →
+  specs.notRemoved es id ≡ true →
+  specs.lookup (specs.nightNotes (specs.runTrace es s)) id ≡ specs.SSome d
+unfolding specs.runTrace specs.notRemoved
+lookup_trace specs.ENil s id d hl ew = hl
+lookup_trace (specs.ECon e es) s id d hl ew =
+  grind (default_tactic, lookup_step s e id d hl, lookup_trace es (specs.step s e) id d)
+
+briefNotes_eq : (s : specs.Night) → (k : specs.RunKind) →
+  specs.briefNotes (specs.brief s k) ≡ specs.nightNotes s
+unfolding specs.briefNotes specs.brief specs.nightNotes
+briefNotes_eq (specs.MkNight notes withdrawn locks bank) k = refl
+
+pub law-remembered : (es : specs.NightEventList) → (s : specs.Night) → (id : ℕ) → (d : specs.Text) → (k : specs.RunKind) → ((specs.b2r_in_Night (s)) ≡ true) → ((specs.b2r_in_Text (d)) ≡ true) → ((specs.b2r_in_NightEventList (es)) ≡ true) → ((specs.hasNat ((specs.nightWithdrawn (s))) (id)) ≡ false) → ((specs.hasNote ((specs.nightNotes (s))) (id)) ≡ false) → ((specs.notRemoved (es) (id)) ≡ true) → ((specs.lookup ((specs.briefNotes ((specs.brief ((specs.runTrace (es) ((specs.step (s) ((specs.Heard ((specs.MkNote (id) (d))))))))) (k))))) (id)) ≡ (specs.SSome (d)))
+unfolding specs.nightWithdrawn specs.nightNotes specs.step
+law-remembered es (specs.MkNight notes withdrawn locks bank) id d k _ _ _ e1 e2 e3 =
+  grind (default_tactic, briefNotes_eq, lookup_snoc_new notes id d, lookup_trace es (specs.step (specs.MkNight notes withdrawn locks bank) (specs.Heard (specs.MkNote id d))) id d)
+
+pub law-remembered_existing : (es : specs.NightEventList) → (s : specs.Night) → (id : ℕ) → (d0 : specs.Text) → (d : specs.Text) → (k : specs.RunKind) → ((specs.b2r_in_Night (s)) ≡ true) → ((specs.b2r_in_Text (d0)) ≡ true) → ((specs.b2r_in_Text (d)) ≡ true) → ((specs.b2r_in_NightEventList (es)) ≡ true) → ((specs.lookup ((specs.nightNotes (s))) (id)) ≡ (specs.SSome (d0))) → ((specs.notRemoved (es) (id)) ≡ true) → ((specs.lookup ((specs.briefNotes ((specs.brief ((specs.runTrace (es) ((specs.step (s) ((specs.Heard ((specs.MkNote (id) (d))))))))) (k))))) (id)) ≡ (specs.SSome (d0)))
+unfolding specs.notRemoved
+law-remembered_existing es s id d0 d k _ _ _ _ e1 e2 =
+  let s1 = specs.step s (specs.Heard (specs.MkNote id d)) in
+  let sf = specs.runTrace es s1 in
+  let h1 = lookup_step s (specs.Heard (specs.MkNote id d)) id d0 e1 refl in
+  let h2 = lookup_trace es s1 id d0 h1 e2 in
+  grind (default_tactic, briefNotes_eq sf k, h2)
+
+-- 5.2 locks_stay
+locks_step : (s : specs.Night) → (e : specs.NightEvent) → (sec : ℕ) →
+  specs.hasNat (specs.briefLocks (specs.brief s specs.Redraft)) sec ≡ true →
+  specs.hasNat (specs.briefLocks (specs.brief (specs.step s e) specs.Redraft)) sec ≡ true
+unfolding specs.briefLocks specs.brief specs.step
+locks_step (specs.MkNight notes withdrawn locks bank) (specs.Heard (specs.MkNote nid dir)) sec hl =
+  grind (default_tactic)
+locks_step (specs.MkNight notes withdrawn locks bank) (specs.Withdrawn wid) sec hl = hl
+locks_step (specs.MkNight notes withdrawn locks bank) (specs.Replaced old by) sec hl =
+  grind (default_tactic)
+locks_step (specs.MkNight notes withdrawn locks bank) (specs.Locked sec2) sec hl =
+  hasNat_addNat_keep locks sec2 sec hl
+locks_step (specs.MkNight notes withdrawn locks bank) (specs.Ran kind paper given answered kl gp) sec hl =
+  grind (default_tactic)
+
+locks_trace : (es : specs.NightEventList) → (s : specs.Night) → (sec : ℕ) →
+  specs.hasNat (specs.briefLocks (specs.brief s specs.Redraft)) sec ≡ true →
+  specs.hasNat (specs.briefLocks (specs.brief (specs.runTrace es s) specs.Redraft)) sec ≡ true
+unfolding specs.runTrace
+locks_trace specs.ENil s sec hl = hl
+locks_trace (specs.ECon e es) s sec hl =
+  locks_trace es (specs.step s e) sec (locks_step s e sec hl)
+
+briefLocks_ignores_kind : (s : specs.Night) → (k : specs.RunKind) →
+  specs.briefLocks (specs.brief s k) ≡ specs.briefLocks (specs.brief s specs.Redraft)
+unfolding specs.briefLocks specs.brief
+briefLocks_ignores_kind (specs.MkNight notes withdrawn locks bank) k = refl
+
+pub law-locks_stay : (es : specs.NightEventList) → (s : specs.Night) → (sec : ℕ) → (k : specs.RunKind) → ((specs.b2r_in_Night (s)) ≡ true) → ((specs.b2r_in_NightEventList (es)) ≡ true) → ((specs.hasNat ((specs.briefLocks ((specs.brief ((specs.runTrace (es) ((specs.step (s) ((specs.Locked (sec))))))) (k))))) (sec)) ≡ true)
+unfolding specs.briefLocks specs.brief specs.step
+law-locks_stay es (specs.MkNight notes withdrawn locks bank) sec k _ _ =
+  grind (default_tactic, briefLocks_ignores_kind, hasNat_addNat_self locks sec, locks_trace es (specs.MkNight notes withdrawn (specs.addNat locks sec) bank) sec)
+
+-- 5.3 withdrawn_stays_out and newest_word_can_win_old_out
+withdrawn_step_w : (s : specs.Night) → (e : specs.NightEvent) → (id : ℕ) →
+  specs.hasNat (specs.nightWithdrawn s) id ≡ true →
+  specs.hasNat (specs.nightWithdrawn (specs.step s e)) id ≡ true
+unfolding specs.nightWithdrawn specs.step
+withdrawn_step_w (specs.MkNight notes withdrawn locks bank) (specs.Heard (specs.MkNote nid dir)) id hw =
+  grind (default_tactic)
+withdrawn_step_w (specs.MkNight notes withdrawn locks bank) (specs.Withdrawn wid) id hw =
+  hasNat_addNat_keep withdrawn wid id hw
+withdrawn_step_w (specs.MkNight notes withdrawn locks bank) (specs.Replaced old by) id hw =
+  grind (default_tactic, hasNat_addNat_keep withdrawn old id)
+withdrawn_step_w (specs.MkNight notes withdrawn locks bank) (specs.Locked sec) id hw = hw
+withdrawn_step_w (specs.MkNight notes withdrawn locks bank) (specs.Ran kind paper given answered kl gp) id hw =
+  grind (default_tactic)
+
+withdrawn_step_abs : (s : specs.Night) → (e : specs.NightEvent) → (id : ℕ) →
+  specs.hasNat (specs.nightWithdrawn s) id ≡ true →
+  specs.hasNote (specs.nightNotes s) id ≡ false →
+  specs.hasNote (specs.nightNotes (specs.step s e)) id ≡ false
+unfolding specs.nightWithdrawn specs.nightNotes specs.step
+withdrawn_step_abs (specs.MkNight notes withdrawn locks bank) (specs.Heard (specs.MkNote nid dir)) id hw habs =
+  grind (default_tactic, hasNote_snoc_other_false notes nid dir id)
+withdrawn_step_abs (specs.MkNight notes withdrawn locks bank) (specs.Withdrawn wid) id hw habs =
+  hasNote_remove_false notes wid id habs
+withdrawn_step_abs (specs.MkNight notes withdrawn locks bank) (specs.Replaced old by) id hw habs =
+  grind (default_tactic, hasNote_remove_false notes old id)
+withdrawn_step_abs (specs.MkNight notes withdrawn locks bank) (specs.Locked sec) id hw habs = habs
+withdrawn_step_abs (specs.MkNight notes withdrawn locks bank) (specs.Ran kind paper given answered kl gp) id hw habs =
+  grind (default_tactic)
+
+withdrawn_trace : (es : specs.NightEventList) → (s : specs.Night) → (id : ℕ) →
+  specs.hasNat (specs.nightWithdrawn s) id ≡ true →
+  specs.hasNote (specs.nightNotes s) id ≡ false →
+  specs.hasNote (specs.nightNotes (specs.runTrace es s)) id ≡ false
+unfolding specs.runTrace
+withdrawn_trace specs.ENil s id hw habs = habs
+withdrawn_trace (specs.ECon e es) s id hw habs =
+  withdrawn_trace es (specs.step s e) id (withdrawn_step_w s e id hw) (withdrawn_step_abs s e id hw habs)
+
+pub law-withdrawn_stays_out : (es : specs.NightEventList) → (s : specs.Night) → (id : ℕ) → (k : specs.RunKind) → ((specs.b2r_in_Night (s)) ≡ true) → ((specs.b2r_in_NightEventList (es)) ≡ true) → ((specs.hasNote ((specs.briefNotes ((specs.brief ((specs.runTrace (es) ((specs.step (s) ((specs.Withdrawn (id))))))) (k))))) (id)) ≡ false)
+unfolding specs.step specs.nightNotes specs.nightWithdrawn
+law-withdrawn_stays_out es (specs.MkNight notes withdrawn locks bank) id k _ _ =
+  let s1 = specs.MkNight (specs.removeNote notes id) (specs.addNat withdrawn id) locks bank in
+  let sf = specs.runTrace es s1 in
+  let h = withdrawn_trace es s1 id (hasNat_addNat_self withdrawn id) (hasNote_remove_self notes id) in
+  grind (default_tactic, briefNotes_eq sf k, h)
+
+pub law-newest_word_can_win_old_out : (es : specs.NightEventList) → (s : specs.Night) → (old : ℕ) → (by : ℕ) → (k : specs.RunKind) → ((specs.b2r_in_Night (s)) ≡ true) → ((specs.b2r_in_NightEventList (es)) ≡ true) → ((specs.canReplaceNote ((specs.nightNotes (s))) (old) (by)) ≡ true) → ((specs.lookup ((specs.briefNotes ((specs.brief ((specs.runTrace (es) ((specs.step (s) ((specs.Replaced (old) (by))))))) (k))))) (old)) ≡ specs.SNone)
+unfolding specs.nightNotes specs.nightWithdrawn specs.step
+law-newest_word_can_win_old_out es (specs.MkNight notes withdrawn locks bank) old by k _ _ ec =
+  let s1 = specs.MkNight (specs.removeNote notes old) (specs.addNat withdrawn old) locks bank in
+  let sf = specs.runTrace es s1 in
+  let h = withdrawn_trace es s1 old (hasNat_addNat_self withdrawn old) (hasNote_remove_self notes old) in
+  let hl = lookup_of_hasNote_false (specs.nightNotes sf) old h in
+  grind (default_tactic, briefNotes_eq sf k, hl)
+
+pub law-newest_word_can_win_by_stays : (es : specs.NightEventList) → (s : specs.Night) → (old : ℕ) → (by : ℕ) → (db : specs.Text) → (k : specs.RunKind) → ((specs.b2r_in_Night (s)) ≡ true) → ((specs.b2r_in_Text (db)) ≡ true) → ((specs.b2r_in_NightEventList (es)) ≡ true) → ((specs.canReplaceNote ((specs.nightNotes (s))) (old) (by)) ≡ true) → ((specs.lookup ((specs.nightNotes (s))) (by)) ≡ (specs.SSome (db))) → ((specs.notRemoved (es) (by)) ≡ true) → ((specs.lookup ((specs.briefNotes ((specs.brief ((specs.runTrace (es) ((specs.step (s) ((specs.Replaced (old) (by))))))) (k))))) (by)) ≡ (specs.SSome (db)))
+unfolding specs.canReplaceNote specs.nightNotes specs.step
+law-newest_word_can_win_by_stays es (specs.MkNight notes withdrawn locks bank) old by db k _ _ _ ec eb ew =
+  grind (default_tactic, briefNotes_eq, lookup_remove_other notes old by db,
+    lookup_trace es (specs.step (specs.MkNight notes withdrawn locks bank) (specs.Replaced old by)) by db)
+
+-- 5.4 newest_word_replaces_bank
+pub law-newest_word_replaces_bank : (notes : specs.NoteList) → (withdrawn : specs.NatList) → (locks : specs.NatList) → (old : ℕ) → (by : ℕ) → (p0 : ℕ) → (p1 : ℕ) → (k : specs.RunKind) → ((specs.b2r_in_NoteList (notes)) ≡ true) → ((specs.canReplaceNote (notes) (old) (by)) ≡ true) → ((specs.nightBank ((specs.step ((specs.step ((specs.MkNight (notes) (withdrawn) (locks) ((specs.Banked (p0) ((specs.NCon (old) (specs.NNil))))))) ((specs.Replaced (old) (by))))) ((specs.Ran (k) (p1) ((specs.NCon (by) (specs.NNil))) ((specs.NCon (by) (specs.NNil))) (true) (true)))))) ≡ (specs.Banked (p1) ((specs.NCon (by) (specs.NNil)))))
+unfolding specs.nightBank specs.step specs.canReplace specs.allIn specs.preservesBankWord specs.preservesIds specs.keepAnswered specs.bankAnswers specs.hasNat specs.implies
+law-newest_word_replaces_bank notes withdrawn locks old by p0 p1 k _ ec =
+  grind (default_tactic, hasNote_remove_self notes old)
+
+-- 5.5 no_double_idempotent & no_double_unique
+pub law-no_double_idempotent : (s : specs.Night) → (id : ℕ) → (d1 : specs.Text) → (d2 : specs.Text) → ((specs.b2r_in_Night (s)) ≡ true) → ((specs.b2r_in_Text (d1)) ≡ true) → ((specs.b2r_in_Text (d2)) ≡ true) → ((specs.step ((specs.step (s) ((specs.Heard ((specs.MkNote (id) (d1))))))) ((specs.Heard ((specs.MkNote (id) (d2)))))) ≡ (specs.step (s) ((specs.Heard ((specs.MkNote (id) (d1)))))))
+unfolding specs.step
+law-no_double_idempotent (specs.MkNight notes withdrawn locks bank) id d1 d2 _ _ _ =
+  grind (default_tactic, hasNote_snoc_self notes id d1)
+
+unique_step : (s : specs.Night) → (e : specs.NightEvent) →
+  specs.uniqueNotes (specs.nightNotes s) ≡ true →
+  specs.uniqueNotes (specs.nightNotes (specs.step s e)) ≡ true
+unfolding specs.nightNotes specs.step
+unique_step (specs.MkNight notes withdrawn locks bank) (specs.Heard (specs.MkNote nid dir)) eu =
+  grind (default_tactic, unique_snoc notes nid dir)
+unique_step (specs.MkNight notes withdrawn locks bank) (specs.Withdrawn wid) eu =
+  unique_remove notes wid eu
+unique_step (specs.MkNight notes withdrawn locks bank) (specs.Replaced old by) eu =
+  grind (default_tactic, unique_remove notes old)
+unique_step (specs.MkNight notes withdrawn locks bank) (specs.Locked sec) eu = eu
+unique_step (specs.MkNight notes withdrawn locks bank) (specs.Ran kind paper given answered kl gp) eu =
+  grind (default_tactic)
+
+unique_trace : (es : specs.NightEventList) → (s : specs.Night) →
+  specs.uniqueNotes (specs.nightNotes s) ≡ true →
+  specs.uniqueNotes (specs.nightNotes (specs.runTrace es s)) ≡ true
+unfolding specs.runTrace
+unique_trace specs.ENil s eu = eu
+unique_trace (specs.ECon e es) s eu =
+  unique_trace es (specs.step s e) (unique_step s e eu)
+
+pub law-no_double_unique : (es : specs.NightEventList) → (s : specs.Night) → ((specs.b2r_in_Night (s)) ≡ true) → ((specs.b2r_in_NightEventList (es)) ≡ true) → ((specs.uniqueNotes ((specs.nightNotes (s)))) ≡ true) → ((specs.uniqueNotes ((specs.nightNotes ((specs.runTrace (es) (s)))))) ≡ true)
+law-no_double_unique es s _ _ eu = unique_trace es s eu
+
+-- 5.6 order_kept
+order_step : (s : specs.Night) → (e : specs.NightEvent) → (a b : ℕ) →
+  specs.comesBefore (specs.nightNotes s) a b ≡ true →
+  specs.notRemoved (specs.ECon e specs.ENil) a ≡ true →
+  specs.notRemoved (specs.ECon e specs.ENil) b ≡ true →
+  specs.comesBefore (specs.nightNotes (specs.step s e)) a b ≡ true
+unfolding specs.nightNotes specs.notRemoved specs.step
+order_step (specs.MkNight notes withdrawn locks bank) (specs.Heard (specs.MkNote nid dir)) a b hcb ewa ewb =
+  grind (default_tactic, comesBefore_snoc_keep notes (specs.MkNote nid dir) a b)
+order_step (specs.MkNight notes withdrawn locks bank) (specs.Withdrawn wid) a b hcb ewa ewb =
+  grind (default_tactic, comesBefore_remove_other notes wid a b)
+order_step (specs.MkNight notes withdrawn locks bank) (specs.Replaced old by) a b hcb ewa ewb =
+  grind (default_tactic, comesBefore_remove_other notes old a b)
+order_step (specs.MkNight notes withdrawn locks bank) (specs.Locked sec) a b hcb ewa ewb = hcb
+order_step (specs.MkNight notes withdrawn locks bank) (specs.Ran kind paper given answered kl gp) a b hcb ewa ewb =
+  grind (default_tactic)
+
+order_trace : (es : specs.NightEventList) → (s : specs.Night) → (a b : ℕ) →
+  specs.comesBefore (specs.nightNotes s) a b ≡ true →
+  specs.notRemoved es a ≡ true →
+  specs.notRemoved es b ≡ true →
+  specs.comesBefore (specs.nightNotes (specs.runTrace es s)) a b ≡ true
+unfolding specs.runTrace specs.notRemoved
+order_trace specs.ENil s a b hcb ewa ewb = hcb
+order_trace (specs.ECon e es) s a b hcb ewa ewb =
+  grind (default_tactic, order_step s e a b hcb, order_trace es (specs.step s e) a b)
+
+pub law-order_kept : (es : specs.NightEventList) → (s : specs.Night) → (a : ℕ) → (b : ℕ) → (db : specs.Text) → ((specs.b2r_in_Night (s)) ≡ true) → ((specs.b2r_in_Text (db)) ≡ true) → ((specs.b2r_in_NightEventList (es)) ≡ true) → ((specs.hasNote ((specs.nightNotes (s))) (a)) ≡ true) → ((specs.hasNote ((specs.nightNotes (s))) (b)) ≡ false) → ((specs.hasNat ((specs.nightWithdrawn (s))) (b)) ≡ false) → ((eqb (a) (b)) ≡ false) → ((specs.notRemoved (es) (a)) ≡ true) → ((specs.notRemoved (es) (b)) ≡ true) → ((specs.comesBefore ((specs.briefNotes ((specs.brief ((specs.runTrace (es) ((specs.step (s) ((specs.Heard ((specs.MkNote (b) (db))))))))) (specs.Redraft))))) (a) (b)) ≡ true)
+unfolding specs.nightNotes specs.nightWithdrawn specs.step
+law-order_kept es (specs.MkNight notes withdrawn locks bank) a b db _ _ _ ea eb_abs eb_open eneq ewa ewb =
+  grind (default_tactic, briefNotes_eq, comesBefore_snoc_new notes a b db,
+    order_trace es (specs.step (specs.MkNight notes withdrawn locks bank) (specs.Heard (specs.MkNote b db))) a b)
+
+-- 5.7 bank_keeps_word
+hasNote_step : (s : specs.Night) → (e : specs.NightEvent) → (id : ℕ) →
+  specs.hasNote (specs.nightNotes s) id ≡ true →
+  specs.notRemoved (specs.ECon e specs.ENil) id ≡ true →
+  specs.hasNote (specs.nightNotes (specs.step s e)) id ≡ true
+unfolding specs.nightNotes specs.notRemoved specs.step
+hasNote_step (specs.MkNight notes withdrawn locks bank) (specs.Heard (specs.MkNote nid dir)) id en ew =
+  grind (default_tactic, hasNote_snoc_keep notes (specs.MkNote nid dir) id)
+hasNote_step (specs.MkNight notes withdrawn locks bank) (specs.Withdrawn wid) id en ew =
+  grind (default_tactic, hasNote_remove_other notes wid id)
+hasNote_step (specs.MkNight notes withdrawn locks bank) (specs.Replaced old by) id en ew =
+  grind (default_tactic, hasNote_remove_other notes old id)
+hasNote_step (specs.MkNight notes withdrawn locks bank) (specs.Locked sec) id en ew = en
+hasNote_step (specs.MkNight notes withdrawn locks bank) (specs.Ran kind paper given answered kl gp) id en ew =
+  grind (default_tactic)
+
+bank_keeps_word_step : (s : specs.Night) → (e : specs.NightEvent) → (id : ℕ) →
+  specs.hasNote (specs.nightNotes s) id ≡ true →
+  specs.bankAnswers (specs.nightBank s) id ≡ true →
+  specs.bankAnswers (specs.nightBank (specs.step s e)) id ≡ true
+unfolding specs.nightNotes specs.nightBank specs.bankAnswers specs.step specs.canReplace specs.preservesBankWord
+bank_keeps_word_step (specs.MkNight notes withdrawn locks bank) (specs.Heard (specs.MkNote nid dir)) id en eb =
+  grind (default_tactic)
+bank_keeps_word_step (specs.MkNight notes withdrawn locks bank) (specs.Withdrawn wid) id en eb = eb
+bank_keeps_word_step (specs.MkNight notes withdrawn locks bank) (specs.Replaced old by) id en eb =
+  grind (default_tactic)
+bank_keeps_word_step (specs.MkNight notes withdrawn locks bank) (specs.Locked sec) id en eb = eb
+bank_keeps_word_step (specs.MkNight notes withdrawn locks specs.NoBank) (specs.Ran kind paper given answered kl gp) id en eb =
+  grind (default_tactic)
+bank_keeps_word_step (specs.MkNight notes withdrawn locks (specs.Banked p prev)) (specs.Ran kind paper given answered kl gp) id en eb =
+  grind (default_tactic, preservesIds_lookup prev notes answered id, keepAnswered_has answered given (specs.Banked p prev) id)
+
+bank_keeps_word_trace : (es : specs.NightEventList) → (s : specs.Night) → (id : ℕ) →
+  specs.hasNote (specs.nightNotes s) id ≡ true →
+  specs.bankAnswers (specs.nightBank s) id ≡ true →
+  specs.notRemoved es id ≡ true →
+  specs.bankAnswers (specs.nightBank (specs.runTrace es s)) id ≡ true
+unfolding specs.runTrace specs.notRemoved
+bank_keeps_word_trace specs.ENil s id en eb ew = eb
+bank_keeps_word_trace (specs.ECon e es) s id en eb ew =
+  grind (default_tactic, hasNote_step s e id en, bank_keeps_word_step s e id en eb, bank_keeps_word_trace es (specs.step s e) id)
+
+pub law-bank_keeps_word : (es : specs.NightEventList) → (s : specs.Night) → (id : ℕ) → ((specs.b2r_in_Night (s)) ≡ true) → ((specs.b2r_in_NightEventList (es)) ≡ true) → ((specs.hasNote ((specs.nightNotes (s))) (id)) ≡ true) → ((specs.bankAnswers ((specs.nightBank (s))) (id)) ≡ true) → ((specs.notRemoved (es) (id)) ≡ true) → ((specs.bankAnswers ((specs.nightBank ((specs.runTrace (es) (s))))) (id)) ≡ true)
+law-bank_keeps_word es s id _ _ en eb ew = bank_keeps_word_trace es s id en eb ew
+
+-- 5.8 late_word_not_answered & late_word_stays_due
+late_word_not_answered_core : (g : specs.NatList) → (s : specs.Night) → (id : ℕ) → (d : specs.Text) → (k : specs.RunKind) → (p : ℕ) → (a : specs.NatList) → (kl : Bool) → (gp : Bool) →
+  specs.bankAnswers (specs.nightBank s) id ≡ false →
+  specs.hasNat g id ≡ false →
+  specs.bankAnswers (specs.nightBank (specs.step (specs.step s (specs.Heard (specs.MkNote id d))) (specs.Ran k p g a kl gp))) id ≡ false
+unfolding specs.nightBank specs.bankAnswers specs.step
+late_word_not_answered_core g (specs.MkNight notes withdrawn locks bank) id d k p a kl gp eb eg =
+  grind (default_tactic, keepAnswered_absent a g bank id)
+
+pub law-late_word_not_answered : (g : specs.NatList) → (s : specs.Night) → (id : ℕ) → (d : specs.Text) → (k : specs.RunKind) → (p : ℕ) → (a : specs.NatList) → (kl : Bool) → (gp : Bool) → ((specs.b2r_in_Night (s)) ≡ true) → ((specs.b2r_in_Text (d)) ≡ true) → ((specs.bankAnswers ((specs.nightBank (s))) (id)) ≡ false) → ((specs.hasNat (g) (id)) ≡ false) → ((specs.bankAnswers ((specs.nightBank ((specs.step ((specs.step (s) ((specs.Heard ((specs.MkNote (id) (d))))))) ((specs.Ran (k) (p) (g) (a) (kl) (gp))))))) (id)) ≡ false)
+law-late_word_not_answered g s id d k p a kl gp _ _ eb eg =
+  late_word_not_answered_core g s id d k p a kl gp eb eg
+
+isDue_of : (s : specs.Night) → (id : ℕ) →
+  specs.hasNote (specs.nightNotes s) id ≡ true →
+  specs.bankAnswers (specs.nightBank s) id ≡ false →
+  specs.isDue s id ≡ true
+unfolding specs.isDue specs.nightNotes specs.nightBank
+isDue_of (specs.MkNight notes withdrawn locks bank) id en eb = grind (default_tactic)
+
+step_heard_has_self : (s : specs.Night) → (id : ℕ) → (d : specs.Text) →
+  specs.hasNat (specs.nightWithdrawn s) id ≡ false →
+  specs.hasNote (specs.nightNotes (specs.step s (specs.Heard (specs.MkNote id d)))) id ≡ true
+unfolding specs.nightWithdrawn specs.nightNotes specs.step
+step_heard_has_self (specs.MkNight notes withdrawn locks bank) id d ew =
+  grind (default_tactic, hasNote_snoc_self notes id d)
+
+pub law-late_word_stays_due : (g : specs.NatList) → (s : specs.Night) → (id : ℕ) → (d : specs.Text) → (k : specs.RunKind) → (p : ℕ) → (a : specs.NatList) → (kl : Bool) → (gp : Bool) → ((specs.b2r_in_Night (s)) ≡ true) → ((specs.b2r_in_Text (d)) ≡ true) → ((specs.hasNat ((specs.nightWithdrawn (s))) (id)) ≡ false) → ((specs.bankAnswers ((specs.nightBank (s))) (id)) ≡ false) → ((specs.hasNat (g) (id)) ≡ false) → ((specs.isDue ((specs.step ((specs.step (s) ((specs.Heard ((specs.MkNote (id) (d))))))) ((specs.Ran (k) (p) (g) (a) (kl) (gp))))) (id)) ≡ true)
+unfolding specs.notRemoved
+law-late_word_stays_due g s id d k p a kl gp _ _ ew eb eg =
+  let s1 = specs.step s (specs.Heard (specs.MkNote id d)) in
+  let ev = specs.Ran k p g a kl gp in
+  let s2 = specs.step s1 ev in
+  let en1 = step_heard_has_self s id d ew in
+  let en2 = hasNote_step s1 ev id en1 refl in
+  let eb2 = late_word_not_answered_core g s id d k p a kl gp eb eg in
+  isDue_of s2 id en2 eb2
+
+-- 5.9 never_paperless_trace
+hasBank_step : (s : specs.Night) → (e : specs.NightEvent) →
+  specs.hasBank (specs.nightBank s) ≡ true →
+  specs.hasBank (specs.nightBank (specs.step s e)) ≡ true
+unfolding specs.hasBank specs.nightBank specs.step
+hasBank_step (specs.MkNight notes withdrawn locks bank) (specs.Heard (specs.MkNote nid dir)) hb = grind (default_tactic)
+hasBank_step (specs.MkNight notes withdrawn locks bank) (specs.Withdrawn wid) hb = hb
+hasBank_step (specs.MkNight notes withdrawn locks bank) (specs.Replaced old by) hb = grind (default_tactic)
+hasBank_step (specs.MkNight notes withdrawn locks bank) (specs.Locked sec) hb = hb
+hasBank_step (specs.MkNight notes withdrawn locks bank) (specs.Ran kind paper given answered kl gp) hb = grind (default_tactic)
+
+never_paperless_core : (es : specs.NightEventList) → (s : specs.Night) →
+  specs.hasBank (specs.nightBank s) ≡ true →
+  specs.hasBank (specs.nightBank (specs.runTrace es s)) ≡ true
+unfolding specs.runTrace
+never_paperless_core specs.ENil s hb = hb
+never_paperless_core (specs.ECon e es) s hb =
+  never_paperless_core es (specs.step s e) (hasBank_step s e hb)
+
+pub law-never_paperless_trace : (es : specs.NightEventList) → (s : specs.Night) → ((specs.b2r_in_Night (s)) ≡ true) → ((specs.b2r_in_NightEventList (es)) ≡ true) → ((specs.hasBank ((specs.nightBank (s)))) ≡ true) → ((specs.hasBank ((specs.nightBank ((specs.runTrace (es) (s)))))) ≡ true)
+law-never_paperless_trace es s _ _ hb = never_paperless_core es s hb

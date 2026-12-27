@@ -1,0 +1,12 @@
+{
+  "format": "b2r-clients-v1",
+  "modules": [{
+    "file": "desk.antt",
+    "theorems": ["same-self", "law-a_record_bears_out_its_author", "law-a_safe_version_always_brings_one_paper", "law-style_never_costs_the_family_its_paper"]
+  }],
+  "bindings": [
+    {"file":"desk.antt","theorem":"law-a_record_bears_out_its_author","law":"a_record_bears_out_its_author"},
+    {"file":"desk.antt","theorem":"law-a_safe_version_always_brings_one_paper","law":"a_safe_version_always_brings_one_paper"},
+    {"file":"desk.antt","theorem":"law-style_never_costs_the_family_its_paper","law":"style_never_costs_the_family_its_paper"}
+  ]
+}

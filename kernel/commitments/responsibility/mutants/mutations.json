@@ -1,0 +1,17 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [
+    {
+      "name": "count one unavailable resource unit as funded",
+      "find": "Nat.is_le(need, funds)",
+      "replace": "Nat.is_le(need, 1n+funds)",
+      "expect": {"law": "unfunded_flood_case_waits"}
+    },
+    {
+      "name": "always switch off the waiver instead of restoring its previous setting",
+      "find": "case True{} _:\n          Stable{prior}",
+      "replace": "case True{} _:\n          Stable{False{}}",
+      "expect": {"law": "reversal_reinstates_a_previously_enabled_waiver"}
+    }
+  ]
+}

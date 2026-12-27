@@ -1,0 +1,9 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [{
+    "name": "discard the invalidation observed at first review",
+    "find": "confirm(ticket, last,",
+    "replace": "confirm(Bool.or(ticket, True{}), last,",
+    "expect": {"law": "regrant_does_not_revive_old_ticket"}
+  }]
+}

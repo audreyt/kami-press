@@ -1,6 +1,6 @@
 {
   "name": "kami-press",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "description": "Portable, zero-PII periodical press kit backed by a formally proved Bend shipping-decision kernel, deterministic provenance/layout gates, and three progressive tiers (Muse/Grok Bot -> agent CLI -> autonomous press).",
   "type": "module",
   "license": "CC0-1.0",
@@ -13,6 +13,9 @@
     "setup:bend": "bun bend-kernel.ts --setup",
     "build:kernel": "bun bend-kernel.ts --write",
     "proof:check": "bun bend-kernel.ts --check",
+    "proof:b2r": "bun scripts/b2r-check.ts",
+    "proof:mathlib": "bash scripts/mathlib-check.sh",
+    "proof:commitments": "bun scripts/commitments.ts",
     "test": "bun test test/",
     "typecheck": "tsc --project tsconfig.json",
     "audit:pii": "bun scripts/pii-audit.ts .",

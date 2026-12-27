@@ -1,0 +1,9 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [{
+    "name": "reject a program lead even on a quiet day",
+    "find": "Bool.and(is_program(lead), over(0n, news))",
+    "replace": "Bool.and(is_program(lead), over(0n, 1n+news))",
+    "expect": {"law": "on_a_quiet_day_a_program_may_lead"}
+  }]
+}

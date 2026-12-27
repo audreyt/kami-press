@@ -1,0 +1,23 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [
+    {
+      "name": "treat repetition as independent verification",
+      "find": "case Repeat{}:\n      old",
+      "replace": "case Repeat{}:\n      Verified{}",
+      "expect": {"law": "a_second_model_is_not_a_check"}
+    },
+    {
+      "name": "combine reader and sender to publish a checked private note",
+      "find": "case Confidential{label}:\n      False{}",
+      "replace": "case Confidential{label}:\n      Bool.and(licensed(mandate, route), factual(label))",
+      "expect": {"law": "private_summary_blocked"}
+    },
+    {
+      "name": "clear earlier dissent on acceptance",
+      "find": "Talk{n, proposal, authority, dissent}",
+      "replace": "Talk{n, proposal, authority, False{}}",
+      "expect": {"law": "later_agreement_does_not_erase_refusal"}
+    }
+  ]
+}

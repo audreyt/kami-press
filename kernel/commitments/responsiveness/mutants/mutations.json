@@ -1,0 +1,29 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [
+    {
+      "name": "carry on after a clear appeal",
+      "find": "case True{}: Caseworker{}",
+      "replace": "case True{}: Proceed{}",
+      "expect": {"law": "clear_appeal_gets_a_caseworker"}
+    },
+    {
+      "name": "send a translation doubt to the ordinary queue",
+      "find": "case True{}: Bilingual{}",
+      "replace": "case True{}: Caseworker{}",
+      "expect": {"law": "uncertainty_gets_bilingual_review"}
+    },
+    {
+      "name": "accept the remedy without checking which test passed",
+      "find": "Bool.and(same(1n+n, remedy_for), same(1n+n, regression_for))",
+      "replace": "same(1n+n, remedy_for)",
+      "expect": {"law": "another_incidents_test_does_not_count"}
+    },
+    {
+      "name": "substitute closure for independent corroboration",
+      "find": "case Feedback{_, improved, accountable, independent}:\n      Bool.and(improved, Bool.and(accountable, independent))",
+      "replace": "case Feedback{closed, improved, accountable, independent}:\n      Bool.and(improved, Bool.and(accountable, Bool.or(closed, independent)))",
+      "expect": {"law": "sentiment_alone_earns_nothing"}
+    }
+  ]
+}

@@ -39,13 +39,13 @@ interface Loader {
 }
 
 const ROOT = import.meta.dir;
-interface KernelSource {
+export interface KernelSource {
   kernel: string;
   generated: string;
   proof: string;
   inputs: string[];
 }
-const KERNELS: KernelSource[] = [
+export const KERNELS: KernelSource[] = [
   {
     kernel: "kernel/press_kernel.bend",
     generated: "kernel/press_kernel.generated.mjs",
@@ -61,7 +61,7 @@ const KERNELS: KernelSource[] = [
 ];
 const LOCK_BYTES = readFileSync(join(ROOT, "bend-compiler.lock.json"));
 const LOCK: CompilerLock = JSON.parse(LOCK_BYTES.toString());
-const digest = (bytes: string | Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
+export const digest = (bytes: string | Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 const CACHE = resolve(process.env.XDG_CACHE_HOME || join(homedir(), ".cache"), "kami-press-bend", digest(LOCK_BYTES));
 
 function validate_lock(): void {

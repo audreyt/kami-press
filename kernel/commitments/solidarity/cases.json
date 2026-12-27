@@ -1,0 +1,7 @@
+[
+  {"fn":"flood","args":[true,true,1],"expected":true},
+  {"fn":"flood","args":[true,false,1],"expected":false},
+  {"fn":"flood","args":[true,true,0],"expected":false},
+  {"fn":"flood","args":[true,true,2],"expected":false},
+  {"fn":"flood","args":[false,true,1],"expected":false}
+]

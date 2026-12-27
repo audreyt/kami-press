@@ -1,0 +1,35 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [
+    {
+      "name": "count two copies from one group",
+      "find": "case _ _: False{}",
+      "replace": "case _ _: True{}",
+      "expect": {"law": "flood_copied_signature"}
+    },
+    {
+      "name": "compare signatures only to each other",
+      "find": "Bool.and(Nat.is_eq(x, scheduled), Nat.is_eq(y, scheduled))",
+      "replace": "Nat.is_eq(x, y)",
+      "expect": {"law": "agreement_on_another_plan"}
+    },
+    {
+      "name": "keep counting after removing renters from the roll",
+      "find": "case Return{True{}, True{}, Endorse{a, x}, Endorse{b, y}}:",
+      "replace": "case Return{_, True{}, Endorse{a, x}, Endorse{b, y}}:",
+      "expect": {"law": "dropping_renters_earns_nothing"}
+    },
+    {
+      "name": "accept a case file on the warning channel",
+      "find": "case True{} True{} ScamPattern{}: ScamWarning{}",
+      "replace": "case True{} True{} ScamPattern{}: ScamWarning{}\n    case True{} True{} CaseFile{}: ScamWarning{}",
+      "expect": {"law": "files_stay_local"}
+    },
+    {
+      "name": "move complete records without a choice",
+      "find": "case True{} True{} Recovery{True{}, True{}, True{}}: True{}",
+      "replace": "case _ True{} Recovery{True{}, True{}, True{}}: True{}",
+      "expect": {"law": "no_forced_move"}
+    }
+  ]
+}

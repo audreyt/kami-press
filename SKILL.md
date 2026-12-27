@@ -1,10 +1,13 @@
 ---
 name: kami-press
-version: 0.3.0
+version: 0.5.0
 description: Portable, zero-PII community and family periodical press powered by a formally verified Bend shipping kernel. Works across zero-code chat assistants (Muse, Grok Bot, ChatGPT/Claude Projects), coding/agent CLIs (OpenClaw, Hermes Agent, OpenCode, Pi), and autonomous servers. Use when a bounded circle wants a shared single-sheet periodical; for personalised per-recipient letters with an individual aside, use kami-paper.
 ---
 
 # kami-press: Portable Periodical Press for Known Circles
+
+To audit the rules, run `bun run proof:b2r` with b2r 0.5.0 and its pinned AnTT installation.
+The [two receipts](docs/opt-in-checks.md) cover decisions on supplied inputs. Never treat them as consent, proof of a story, permission to send, or evidence of delivery.
 
 > Motto rule: keep one fixed editorial motto verbatim in both header and footer. Let layout structure stay calm while content, seasonal note, and a single issue accent colour turn cleanly each edition.
 
@@ -38,7 +41,7 @@ Start at the lightest tier that meets your harm model:
    - Freezes an `evidence/index.json` bundle, creates a sandboxed editorial desk with a protected-state integrity seal, runs deterministic static + provenance + Bend-kernel gates, stages a read-only (`0400`) snapshot, requires multi-flag human approval before send, and advances issue numbers **only** on proven delivery.
 
 3. **Tier 2 — Always-On Autonomous Server**
-   - Adds scheduled intake with WAL-safe SQLite snapshot stability checks and torn-snapshot retries (`engine/sqlite_snapshot.ts`), standard **CAP 1.2** XML regional alert feeds with fail-closed fallback (`engine/cap_alerts.ts`), headless multi-width browser geometry checks (`emitBrowserGateScript`), and 3-layer delivery verification (`sent/*.delivery.json`).
+   - Adds scheduled intake with WAL-safe SQLite snapshot stability checks and torn-snapshot retries (`engine/sqlite_snapshot.ts`), standard **CAP 1.2** XML regional alert feeds with fail-closed fallback (`engine/cap_alerts.ts`), five-width browser QA in an isolated installed Chrome (`kami-press browser-qa`, running the gate of `emitBrowserGateScript`; see [`docs/opt-in-checks.md`](docs/opt-in-checks.md)), and 3-layer delivery verification (`sent/*.delivery.json`).
 
 ---
 
@@ -104,6 +107,10 @@ kami-press compose "$KAMI_PRESS_HOME" --run run-001
 # 4. Run static, provenance, media, accent, integrity-seal, and Bend-kernel verification
 kami-press verify "$KAMI_PRESS_HOME" "$KAMI_PRESS_HOME/runs/run-001/desk/issue-001.html" \
   --run run-001
+
+# 4a. Optional, needs an installed Chrome: lay the issue out at 320, 360, 375, 390 and 1280 wide.
+#     Exit code 0 only when all five widths pass; the issue file is not changed.
+kami-press browser-qa "$KAMI_PRESS_HOME" "$KAMI_PRESS_HOME/runs/run-001/desk/issue-001.html"
 
 # 5. Freeze read-only (0400) candidate once verify passes cleanly
 kami-press stage "$KAMI_PRESS_HOME" "$KAMI_PRESS_HOME/runs/run-001/desk/issue-001.html" \

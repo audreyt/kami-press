@@ -1,0 +1,6 @@
+[
+  {"fn":"bulletin","args":[false,false,1],"expected":true},
+  {"fn":"bulletin","args":[true,false,1],"expected":false},
+  {"fn":"bulletin","args":[false,true,1],"expected":false},
+  {"fn":"bulletin","args":[false,false,0],"expected":false}
+]

@@ -1,0 +1,9 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [{
+    "name": "carry a stale section lock into a new issue",
+    "find": "Night{MNil{}, NNil{}, NNil{}, NoBank{}}",
+    "replace": "Night{MNil{}, NNil{}, NCon{0n, NNil{}}, NoBank{}}",
+    "expect": {"law": "empty_night_empty_brief"}
+  }]
+}

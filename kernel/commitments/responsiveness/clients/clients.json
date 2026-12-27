@@ -1,0 +1,9 @@
+{
+  "format": "b2r-clients-v1",
+  "modules": [
+    {"file":"repair.antt","theorems":["matches","law-matching_records_complete_the_repair"]}
+  ],
+  "bindings": [
+    {"file":"repair.antt","theorem":"law-matching_records_complete_the_repair","law":"matching_records_complete_the_repair"}
+  ]
+}

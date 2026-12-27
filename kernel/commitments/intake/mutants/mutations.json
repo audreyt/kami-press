@@ -1,0 +1,9 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [{
+    "name": "allow a missing image grant once the text is cleared",
+    "find": "case NeedImage{}:\n      False{}",
+    "replace": "case NeedImage{}:\n      True{}",
+    "expect": {"law": "intake_image_is_separate"}
+  }]
+}

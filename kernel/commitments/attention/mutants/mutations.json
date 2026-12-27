@@ -1,0 +1,17 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [
+    {
+      "name": "count well-documented dissent as support",
+      "find": "    case _:\n      False{}",
+      "replace": "    case Note{Dissented{}, language, source}:\n      Bool.and(language, source)\n    case _:\n      False{}",
+      "expect": {"law": "flood_with_dissent"}
+    },
+    {
+      "name": "reuse the old yes after a correction",
+      "find": "case Corrected{_, replacement}:\n      backed(replacement)",
+      "replace": "case Corrected{prior, _}:\n      backed(prior)",
+      "expect": {"law": "flood_yes_corrected_to_dissent"}
+    }
+  ]
+}

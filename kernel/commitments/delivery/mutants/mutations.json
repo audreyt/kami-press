@@ -1,0 +1,17 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [
+    {
+      "name": "accept platform records without an endpoint confirmation",
+      "find": "case NoConfirmation{}: False{}",
+      "replace": "case NoConfirmation{}: True{}",
+      "expect": {"law": "fanout_is_not_endpoint"}
+    },
+    {
+      "name": "count recipients joined to a different content row",
+      "find": "Bool.and(hasRecipients, sameKey(content, fanoutContent))",
+      "replace": "hasRecipients",
+      "expect": {"law": "other_contents_fanout_held"}
+    }
+  ]
+}

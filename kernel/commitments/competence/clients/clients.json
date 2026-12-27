@@ -1,0 +1,9 @@
+{
+  "format": "b2r-clients-v1",
+  "modules": [
+    {"file": "slot.antt", "theorems": ["one-slot", "law-missing_trace_consumes_one_slot"]}
+  ],
+  "bindings": [
+    {"file": "slot.antt", "theorem": "law-missing_trace_consumes_one_slot", "law": "missing_trace_consumes_one_slot"}
+  ]
+}

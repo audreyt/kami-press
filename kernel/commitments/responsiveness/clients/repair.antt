@@ -1,0 +1,17 @@
+use Rattle.responsiveness.specs as specs
+from RattleGenerated.Prelude use true, ℕ, ◌+◌, ◌≡◌
+from Prim.Native.Nat use zero, suc
+from std.Path use refl
+from Rattle.core.specs.Lemmas.Auto use with_elements as default_tactic
+
+-- Compare an incident reference with itself, however large it is.
+matches : (i : ℕ) → specs.same i i ≡ true
+unfolding specs.same
+matches zero = refl
+matches (suc i) = matches i
+
+pub law-matching_records_complete_the_repair : (n : ℕ) →
+  specs.complete (specs.MkHistory true true true)
+    (specs.MkRepair (n + 1) (n + 1) (n + 1)) ≡ true
+unfolding specs.complete specs.linked
+law-matching_records_complete_the_repair n = grind (default_tactic, matches (n + 1))

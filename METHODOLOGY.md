@@ -52,7 +52,7 @@ Street addresses, apartment floors, personal phone numbers, government IDs, unco
 
 ## 4. Layout Charter
 
-- **Single self-contained HTML, zero JavaScript required, mobile-first.** Keep typography legible at `320px`, `360px`, `375px`, `390px`, and `1280px` desktop widths without horizontal overflow.
+- **Single self-contained HTML, zero JavaScript required, mobile-first.** Keep typography legible at `320px`, `360px`, `375px`, `390px`, and `1280px` desktop widths without horizontal overflow. Where Chrome is installed, `kami-press browser-qa` checks all five ([`docs/opt-in-checks.md`](docs/opt-in-checks.md)).
 - **Stable section skeleton.** Keep section IDs and typography tokens consistent across issues; only content, seasonal headline details, and the single accent token family rotate.
 - **Omit empty sections cleanly.** Empty slots disappear rather than carrying placeholder filler.
 - **One colour family per issue.** Never hardcode last issue's hex/RGB colour literals into templates; derive semantic tokens (`--accent`, `--accent-deep`, `--accent-soft`) and verify minimum distance from recent accents.
@@ -73,6 +73,10 @@ Core principle: **Writers do not approve; reviewers do not rewrite; senders do n
 ---
 
 ## 6. Send Gate & Three-Layer Delivery Proof
+
+**What can a reader check?** If the input marks a note as unprintable, the desk must hold it. The [proofs](docs/opt-in-checks.md) cover that decision for every input of the stated type. Ask the keeper who set that flag, whether the person could change their mind, and what actually went out. A proof of the rule cannot answer those questions.
+
+**Can a failure disappear in a total?** The [batch audit](kernel/mathlib/src/Lib.antt) proves that for any finite list of reviews the blocker total is at least the number of reviews that failed a hard check, even if no reasons were listed. It cannot tell whether every review was included. The live gate processes one review at a time. `proof:mathlib` checks this example separately: the theorems use no axioms, but dependencies use excluded middle. `proof:b2r` still requires zero axioms for both kernels.
 
 - Transmit **only** a read-only (`0400`) staged snapshot verified by SHA-256 right before dispatch. Never send an unverified working draft.
 - Keep the time between final staging and scheduled delivery short so time-sensitive items stay fresh.

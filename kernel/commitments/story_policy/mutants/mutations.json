@@ -1,0 +1,9 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [{
+    "name": "credit rewritten copy at a reused link without identifying the revision",
+    "find": "Bool.or(Bool.not(reused), bound)",
+    "replace": "Bool.or(Bool.not(reused), True{})",
+    "expect": {"law": "paraphrase_cannot_clear_reused_link"}
+  }]
+}

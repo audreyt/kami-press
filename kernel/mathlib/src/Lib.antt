@@ -1,0 +1,34 @@
+-- Reference audit over an arbitrary finite batch, not the host's review collector.
+pub mod Execution
+pub mod Exchange
+
+from mathlib.Base.Nat.Laws.Nat use add, add_native
+from press_kernel use hardBlockerCount
+from Prim.Native.Nat use ℕ, ◌+◌, ◌≤◌
+from std.Bool use Bool, false, true
+from std.Path use ◌≡◌
+
+pub data Reviews : Type 0 where
+  done : Reviews
+  review : Bool → ℕ → Reviews → Reviews
+
+-- The left side counts failed dimensions, not the number of messages they produced.
+unfoldable pub failures : Reviews → ℕ
+failures done = 0
+failures (review false n rest) = failures rest
+failures (review true n rest) = failures rest + 1
+
+unfoldable pub blockers : Reviews → ℕ
+blockers done = 0
+blockers (review failed n rest) = add (hardBlockerCount failed n) (blockers rest)
+
+pub failed_reviews_survive : (rs : Reviews) → failures rs ≤ blockers rs
+unfolding failures blockers hardBlockerCount
+failed_reviews_survive done = omega
+failed_reviews_survive (review false n rest) =
+  rw (add_native (hardBlockerCount false n) (blockers rest)) (omega (failed_reviews_survive rest))
+failed_reviews_survive (review true n rest) =
+  rw (add_native (hardBlockerCount true n) (blockers rest)) (grind (failed_reviews_survive rest))
+
+pub zero_hides_no_failure : (rs : Reviews) → blockers rs ≡ 0 → failures rs ≡ 0
+zero_hides_no_failure rs h = omega (failed_reviews_survive rs)

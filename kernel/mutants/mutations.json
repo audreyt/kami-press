@@ -1,0 +1,9 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [{
+    "name": "let an unknown source supply ordinary copy",
+    "find": "Bool.pick(Material, isCopyKind(kind), MCopy{}, MHold{})",
+    "replace": "Bool.pick(Material, isCopyKind(kind), MCopy{}, MCopy{})",
+    "expect": {"law": "material_unknown_kind_held"}
+  }]
+}

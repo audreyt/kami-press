@@ -1,0 +1,23 @@
+[
+  {"fn":"ready","args":[true,true,3,3],"expected":true},
+  {"fn":"ready","args":[true,true,3,2],"expected":false},
+  {"fn":"ready","args":[true,false,3,3],"expected":false},
+  {"fn":"ready","args":[false,true,3,3],"expected":false},
+
+  {"fn":"answered","args":[true,false,false],"expected":true},
+  {"fn":"answered","args":[false,true,true],"expected":true},
+  {"fn":"answered","args":[false,true,false],"expected":false},
+  {"fn":"answered","args":[false,false,true],"expected":false},
+
+  {"fn":"kept","args":[true,48,48,true,true,3,3],"expected":true},
+  {"fn":"kept","args":[true,49,48,true,true,3,3],"expected":false},
+  {"fn":"kept","args":[false,47,48,true,true,3,3],"expected":false},
+  {"fn":"kept","args":[true,47,48,true,true,3,2],"expected":false},
+
+  {"fn":"mayAct","args":[false,47,48,true,true,true,true,3,3],"expected":true},
+  {"fn":"mayAct","args":[false,47,48,true,true,true,true,3,2],"expected":false},
+  {"fn":"mayAct","args":[true,47,48,true,true,true,true,3,3],"expected":false},
+  {"fn":"mayAct","args":[false,48,48,true,true,true,true,3,3],"expected":false},
+  {"fn":"mayAct","args":[false,47,48,false,true,true,true,3,3],"expected":false},
+  {"fn":"mayAct","args":[false,47,48,true,false,true,true,3,3],"expected":false}
+]

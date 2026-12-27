@@ -1,0 +1,19 @@
+use Rattle.competence.specs as specs
+from RattleGenerated.Prelude use true, false, ℕ, ◌+◌, ◌≡◌
+from native.Nat use zero-add
+from std.Path use ap, ◌∙◌
+from Rattle.core.specs.Lemmas.Auto use with_elements as default_tactic
+
+-- Consuming a slot does not depend on how the decision scores.
+one-slot : (n : ℕ) → (row : specs.Finding) → (rest : specs.ListFinding) →
+  specs.rate (n + 1) (specs.ConFinding row rest) ≡
+  specs.Ratio (specs.credit row + specs.verified n rest) (n + 1)
+one-slot n row rest = grind (default_tactic)
+
+-- Unfold one slot, keeping the rest of the sample arbitrary.
+pub law-missing_trace_consumes_one_slot : (n : ℕ) → (rest : specs.ListFinding) →
+  specs.rate (n + 1) (specs.ConFinding (specs.MkFinding false true true) rest) ≡
+  specs.Ratio (specs.verified n rest) (n + 1)
+law-missing_trace_consumes_one_slot n rest =
+  one-slot n (specs.MkFinding false true true) rest ∙
+  ap (λ (passed : ℕ). specs.Ratio passed (n + 1)) (zero-add (specs.verified n rest))

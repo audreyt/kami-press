@@ -1,0 +1,37 @@
+from Rattle.core.specs.Lemmas.Auto use with_elements as default_tactic
+use Rattle.desk_check.specs as specs
+from RattleGenerated.Prelude use true, false, ℕ, ◌+◌, ◌≡◌
+from Prim.Native.Nat use zero, suc
+from std.Path use refl
+
+-- The author identifier on both sides is the same variable.
+same-self : (n : ℕ) → specs.same n n ≡ true
+unfolding specs.same
+same-self zero = refl
+same-self (suc n) = same-self n
+
+pub law-a_record_bears_out_its_author : (who : ℕ) → ((specs.bears (((who) + (1))) (specs.Wrote) ((specs.MkDeed (((who) + (1))) (specs.Wrote)))) ≡ true)
+unfolding specs.bears specs.over specs.fits
+law-a_record_bears_out_its_author who = grind (default_tactic, same-self (who + 1))
+
+-- Keep the safety flag true. Induct on attempts, generalising the entire retry state.
+pub law-a_safe_version_always_brings_one_paper : (ts : specs.ListTry) → (left : ℕ) → (at : ℕ) → (kept : ℕ) → (nth : ℕ) → ((specs.papers ((specs.go (ts) (left) (true) (at) (kept) (nth)))) ≡ 1)
+unfolding specs.papers specs.go specs.finish
+law-a_safe_version_always_brings_one_paper specs.NilTry left at kept nth = refl
+law-a_safe_version_always_brings_one_paper (specs.ConTry (specs.MkTry false v) ts) left at kept nth =
+  law-a_safe_version_always_brings_one_paper ts left at kept (nth + 1)
+law-a_safe_version_always_brings_one_paper (specs.ConTry (specs.MkTry true specs.Release) ts) left at kept nth = refl
+law-a_safe_version_always_brings_one_paper (specs.ConTry (specs.MkTry true (specs.Refuse rs)) ts) zero at kept nth = refl
+law-a_safe_version_always_brings_one_paper (specs.ConTry (specs.MkTry true (specs.Refuse rs)) ts) (suc left) at kept nth =
+  grind (default_tactic, law-a_safe_version_always_brings_one_paper ts left
+    (specs.choose (specs.keeps true kept (specs.burden rs)) at nth)
+    (specs.choose (specs.keeps true kept (specs.burden rs)) kept (specs.burden rs)) (nth + 1))
+
+pub law-style_never_costs_the_family_its_paper : (v : specs.Verdict) → (rest : specs.ListTry) → (tries : ℕ) → ((specs.papers ((specs.settle ((specs.ConTry ((specs.MkTry (true) (v))) (rest))) (tries)))) ≡ 1)
+unfolding specs.settle specs.papers specs.go specs.finish
+law-style_never_costs_the_family_its_paper specs.Release rest tries = refl
+law-style_never_costs_the_family_its_paper (specs.Refuse rs) rest zero = refl
+law-style_never_costs_the_family_its_paper (specs.Refuse rs) rest (suc tries) =
+  grind (default_tactic, law-a_safe_version_always_brings_one_paper rest tries
+    (specs.choose (specs.keeps false 0 (specs.burden rs)) 0 0)
+    (specs.choose (specs.keeps false 0 (specs.burden rs)) 0 (specs.burden rs)) 1)

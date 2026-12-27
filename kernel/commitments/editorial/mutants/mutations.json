@@ -1,0 +1,23 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [
+    {
+      "name": "let a general write grant override an extendable lock",
+      "find": "Bool.pick(Edit, may_append, AppendOnly{}, Preserve{})",
+      "replace": "Bool.pick(Edit, may_replace, Replace{}, Bool.pick(Edit, may_append, AppendOnly{}, Preserve{}))",
+      "expect": {"law": "a_general_grant_cannot_rewrite_an_extendable_lock"}
+    },
+    {
+      "name": "turn away a full five-item digest",
+      "find": "Nat.is_gt(count, 5n)",
+      "replace": "Nat.is_gt(count, 4n)",
+      "expect": {"law": "five_still_fits"}
+    },
+    {
+      "name": "price a broken section as a style fault",
+      "find": "case BrokenSection{}:\n      1n+style_ceiling",
+      "replace": "case BrokenSection{}:\n      1n",
+      "expect": {"law": "a_broken_section_costs_thirteen_at_twelve"}
+    }
+  ]
+}

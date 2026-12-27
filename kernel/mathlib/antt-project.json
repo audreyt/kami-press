@@ -1,0 +1,16 @@
+{
+  "name": "press_audit",
+  "mounts": {
+    "mathlib": "../mathlib",
+    "coded": "../mathlib/coded",
+    "std": "../lib",
+    "native": "../lib/native",
+    "press_kernel": "../press_kernel",
+    "Rattle.core.specs": "../rattlecore",
+    "RattleGenerated": "../rattlegenerated",
+    "RattleIntegers": "../rattleintegers",
+    "RattleIeee": "../rattleieee"
+  },
+  "native-extensions": ["nat"],
+  "axioms": ["Prim.Axiom.lem"]
+}

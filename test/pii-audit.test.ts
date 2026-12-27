@@ -47,6 +47,8 @@ describe("zero-PII repository & content audit", () => {
       const denyFile = join(dir, "deny.txt");
       writeFileSync(denyFile, "# comment\n\nprivate-project-token\n");
       expect(loadDenylist(denyFile)).toEqual(["private-project-token"]);
+      writeFileSync(join(dir, "proof.antt"), "-- " + ["reader", "private.invalid"].join("@"));
+      expect(auditDirectory(dir).map(f => [f.file, f.rule])).toEqual([["proof.antt", "non-example-email"]]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

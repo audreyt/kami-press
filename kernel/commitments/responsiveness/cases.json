@@ -1,0 +1,11 @@
+[
+  {"fn":"automatic","args":[false,false],"expected":true},
+  {"fn":"automatic","args":[false,true],"expected":false},
+  {"fn":"automatic","args":[true,false],"expected":false},
+  {"fn":"automatic","args":[true,true],"expected":false},
+  {"fn":"linked","args":[2,2,2],"expected":true},
+  {"fn":"linked","args":[2,2,0],"expected":false},
+  {"fn":"linked","args":[2,2,3],"expected":false},
+  {"fn":"linked","args":[2,1,2],"expected":false},
+  {"fn":"linked","args":[0,0,0],"expected":false}
+]

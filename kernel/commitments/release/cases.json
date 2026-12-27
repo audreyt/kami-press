@@ -1,0 +1,6 @@
+[
+  {"fn":"revisit","args":[false,true],"expected":false},
+  {"fn":"revisit","args":[true,false],"expected":false},
+  {"fn":"revisit","args":[true,true],"expected":true},
+  {"fn":"confirm","args":[true,true,true,false,true,true],"expected":false}
+]

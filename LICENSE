@@ -1,9 +1,10 @@
 kami-press — licensing
 ========================
 All files in this repository are dedicated to the public domain under CC0 1.0 Universal
-(full text below), EXCEPT kernel/press_kernel.generated.mjs, which embeds the Bend
-compiler runtime and remains under Apache-2.0 per the license block in that file's
-header (upstream: bendlang/bend).
+(full text below), EXCEPT kernel/press_kernel.generated.mjs and
+kernel/desk-check/kernel.generated.mjs, which embed the Bend compiler runtime
+and remain under Apache-2.0 per the license blocks in their headers
+(upstream: bendlang/bend).
 
 SPDX-License-Identifier: CC0-1.0 (except as noted above)
 

@@ -1,0 +1,14 @@
+[
+  {"fn":"flood","args":[1,true,true],"expected":true},
+  {"fn":"flood","args":[0,true,true],"expected":false},
+  {"fn":"flood","args":[2,true,true],"expected":false},
+  {"fn":"flood","args":[3,true,true],"expected":false},
+  {"fn":"flood","args":[4,true,true],"expected":false},
+  {"fn":"flood","args":[1,false,true],"expected":false},
+  {"fn":"flood","args":[1,true,false],"expected":false},
+  {"fn":"flood","args":[5,true,true],"expected":false},
+  {"fn":"flood","args":[6,true,true],"expected":false},
+  {"fn":"flood","args":[7,true,true],"expected":true},
+  {"fn":"flood","args":[7,true,false],"expected":false},
+  {"fn":"flood","args":[8,true,true],"expected":false}
+]

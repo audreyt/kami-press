@@ -1,0 +1,17 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [
+    {
+      "name": "accept any nonempty pin even after replacement",
+      "find": "exact(pin, actual)",
+      "replace": "Bool.not(String.is_empty(pin))",
+      "expect": {"law": "pin_rejects_replacement"}
+    },
+    {
+      "name": "allow a duplicate when one standing entry exists",
+      "find": "Bool.pick(Admission, duplicate, Duplicate{}, Append{})",
+      "replace": "Append{}",
+      "expect": {"law": "arm_duplicate_denied"}
+    }
+  ]
+}

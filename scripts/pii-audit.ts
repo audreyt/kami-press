@@ -10,7 +10,7 @@ export interface PiiFinding {
 }
 
 const TEXT_EXTS = new Set([
-  ".md", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", ".html", ".css", ".sh", ".txt", ".bend", ".yml", ".yaml",
+  ".md", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", ".html", ".css", ".sh", ".txt", ".bend", ".antt", ".yml", ".yaml",
 ]);
 
 const SKIP_DIRS = new Set([".git", "node_modules", ".cache", "dist", "build"]);
@@ -50,7 +50,7 @@ export function scanContentForPii(
 
   for (let i = 0; i < lines.length; i += 1) {
     const lineNo = i + 1;
-    const line = lines[i]!;
+    const line = lines[i];
 
     for (const m of line.matchAll(EMAIL_RE)) {
       if (!/@example\.(?:com|org|net)$/iu.test(m[0])) {
@@ -84,7 +84,7 @@ export function scanContentForPii(
   }
 
   for (const m of content.matchAll(BASE64_IMG_RE)) {
-    const raw = Buffer.from(m[2]!.replace(/\s+/gu, ""), "base64").toString("latin1");
+    const raw = Buffer.from(m[2].replace(/\s+/gu, ""), "base64").toString("latin1");
     for (const tag of ["Exif", "Photoshop", "IPTC", "http://ns.adobe.com"]) {
       if (raw.includes(tag)) {
         findings.push({ file: relPath, line: 1, rule: "embedded-image-metadata", excerpt: tag });

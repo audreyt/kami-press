@@ -1,0 +1,29 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [
+    {
+      "name": "extend the old mandate through the cutoff",
+      "find": "Nat.is_lt(weeks, 6n)",
+      "replace": "Nat.is_le(weeks, 6n)",
+      "expect": {"law": "switch_off"}
+    },
+    {
+      "name": "freeze the docket before the last appeal",
+      "find": "case Docket{earlier, True{}}: reconcile(1n+earlier, rows)",
+      "replace": "case Docket{earlier, True{}}: reconcile(earlier, rows)",
+      "expect": {"law": "old_manifest_fails"}
+    },
+    {
+      "name": "count receipts without matching their slots",
+      "find": "Nat.is_eq(seen, slot)",
+      "replace": "True{}",
+      "expect": {"law": "duplicate_hides_appeal"}
+    },
+    {
+      "name": "allow the same appeal to be handed over and resolved",
+      "find": "Bool.xor(handed, resolved)",
+      "replace": "Bool.or(handed, resolved)",
+      "expect": {"law": "appeal_counted_twice"}
+    }
+  ]
+}

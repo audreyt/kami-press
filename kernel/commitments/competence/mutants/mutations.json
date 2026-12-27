@@ -1,0 +1,23 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [
+    {
+      "name": "accept a trial without geographic balance",
+      "find": "Shadow{} Trial{True{}, True{}, True{}}:",
+      "replace": "Shadow{} Trial{True{}, True{}, _}:",
+      "expect": {"law": "geographic_balance_required"}
+    },
+    {
+      "name": "wait for one more appeal before stopping",
+      "find": "Nat.is_lt(15n, appeals)",
+      "replace": "Nat.is_lt(16n, appeals)",
+      "expect": {"law": "one_appeal_over_stops_the_waiver"}
+    },
+    {
+      "name": "count an untraceable decision as verified",
+      "find": "case Finding{True{}, True{}, True{}}:",
+      "replace": "case Finding{_, True{}, True{}}:",
+      "expect": {"law": "nine_of_ten"}
+    }
+  ]
+}

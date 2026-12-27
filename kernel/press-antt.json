@@ -1,0 +1,13 @@
+{
+  "name": "press_kernel",
+  "src": "specs",
+  "mounts": {
+    "std": "../lib",
+    "native": "../lib/native",
+    "Rattle.core.specs": "../rattlecore",
+    "RattleGenerated": "../rattlegenerated",
+    "RattleIntegers": "../rattleintegers",
+    "RattleIeee": "../rattleieee"
+  },
+  "native-extensions": ["nat"]
+}
