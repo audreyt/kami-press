@@ -1,9 +1,6 @@
-import { createHash } from "node:crypto";
 import {
-  chmodSync,
   copyFileSync,
   existsSync,
-  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -11,14 +8,20 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { identityMatches } from "../kernel/press_kernel";
 import { deskCheck, deskLimits, deskRound, type DeskJudgement, type DeskRound, type DeskTry } from "./desk_check";
 import { verifyIssue } from "./gates";
 import { previousIssueArticles } from "./html_utils";
+import {
+  assertCurrentBinding, assertIntegritySealIntact, captureIntegritySeal, confirmationPaths, readStaged, releaseInputs,
+  requireRelease, runDirectory, sha256Hex, stagePaths, type BoundReceipt, type ReleaseSource,
+} from "./release_guard";
 import { buildStructure, composeIssueHtml, copyTemplate } from "./structure";
 import type {
+  CircleMember,
   DeliveryProof,
   DeliveryRecord,
   EvidenceAlert,
@@ -28,21 +31,18 @@ import type {
   GateReport,
   IssueStructure,
   PressConfig,
-  StageReceipt,
   IntegritySeal,
 } from "./types";
+
+export { assertIntegritySealIntact, captureIntegritySeal, sha256Hex };
 
 const PACKAGE_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
 function writeAtomic(filePath: string, content: string | Uint8Array, mode = 0o644): void {
   mkdirSync(dirname(filePath), { recursive: true });
   const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}`;
-  writeFileSync(tmp, content, { mode });
+  writeFileSync(tmp, content, { mode, flag: "wx" });
   renameSync(tmp, filePath);
-}
-
-export function sha256Hex(content: string | Uint8Array): string {
-  return createHash("sha256").update(content).digest("hex");
 }
 
 function readJsonFile<T>(filePath: string): T {
@@ -116,6 +116,12 @@ export function initWorkspace(
   return { created };
 }
 
+/** References are supplied by the keeper or transport adapter, not authenticated here. */
+function completeDelivery(proof: DeliveryProof): boolean {
+  return [proof?.send_receipt, proof?.platform_record, proof?.endpoint_confirm]
+    .every(value => typeof value === "string" && value.trim().length > 0);
+}
+
 /** Return the highest-numbered PROVEN delivery record. Unproven dispatches never advance the issue counter. */
 export function lastProvenDelivery(homeDir: string): DeliveryRecord | null {
   const sentDir = join(homeDir, "sent");
@@ -125,6 +131,9 @@ export function lastProvenDelivery(homeDir: string): DeliveryRecord | null {
     if (!name.endsWith(".delivery.json")) continue;
     const rec = readJsonFile<DeliveryRecord>(join(sentDir, name));
     if (rec.status !== "proven") continue;
+    requireRelease(completeDelivery(rec.proof) && Number.isSafeInteger(rec.sent_at_ms) &&
+      rec.sent_at_ms >= 0 && Date.parse(rec.sent_at) === rec.sent_at_ms,
+      `Reconcile incomplete historical delivery ${name} before numbering; do not resend`);
     if (latest === null || rec.issue > latest.issue) latest = rec;
   }
   return latest;
@@ -165,32 +174,37 @@ function parseCsvList(raw: string | undefined): string[] {
     .filter(Boolean);
 }
 
-/**
- * Freeze all eligible fresh/printable items from `inbox/*.md` into an immutable evidence bundle.
- * Fails closed if an inbox item lacks a parseable `arrived_at` timestamp or cites an unknown author.
- */
-export function collectEvidence(
-  homeDir: string,
-  options: {
-    targetDate: string;
-    runId?: string;
-    capAlerts?: EvidenceAlert[];
-    includeArchiveArticles?: boolean;
-  },
-): { bundle: EvidenceBundle; outPath: string; issue: number } {
-  const root = resolve(homeDir);
-  const config = loadPressConfig(root);
-  const prev = lastProvenDelivery(root);
-  const issue = prev ? prev.issue + 1 : 1;
-  const cutoffMs = prev ? prev.sent_at_ms : 0;
-  const runId = options.runId ?? `issue-${String(issue).padStart(3, "0")}-${options.targetDate}`;
-
+function consentLedger(root: string, config: PressConfig) {
   const membersById = new Map(config.circle.members.map((m) => [m.id, m]));
+  requireRelease(membersById.size === config.circle.members.length, "ambiguous member consent");
   const spentPath = join(root, "ledgers", "spent-submissions.json");
-  const spentSubmissions = new Set<string>(
-    existsSync(spentPath) ? readJsonFile<string[]>(spentPath) : [],
-  );
+  const spent = existsSync(spentPath) ? readJsonFile<string[]>(spentPath) : [];
+  requireRelease(Array.isArray(spent) && spent.every((id) => typeof id === "string"), "invalid spent ledger");
+  return { membersById, spentSubmissions: new Set(spent) };
+}
 
+function scopeAuthorized(
+  member: CircleMember | undefined,
+  item: Pick<EvidenceItem, "author_id" | "consent_scope" | "verbatim_submission">,
+  explicit: boolean,
+): boolean {
+  if (item.author_id === "external") return true;
+  if (!member || !Array.isArray(member.allowed_scopes) || !member.allowed_scopes.includes(item.consent_scope)) return false;
+  switch (member.consent_tier) {
+    case "auto-with-notice":
+    case "preview-required":
+      return true;
+    case "submission-only":
+      return item.verbatim_submission;
+    case "explicit-each-time":
+      return explicit;
+    default:
+      return false;
+  }
+}
+
+function readInbox(root: string, ledger: ReturnType<typeof consentLedger>, cutoffMs: number): EvidenceItem[] {
+  const { membersById, spentSubmissions } = ledger;
   const inboxDir = join(root, "inbox");
   const files = existsSync(inboxDir)
     ? readdirSync(inboxDir)
@@ -220,28 +234,10 @@ export function collectEvidence(
       throw new Error(`Inbox item ${name}: unknown author_id "${author_id}"`);
     }
 
-    const explicitPrintable = meta["printable"] === "false" ? false : true;
+    const explicitPrintable = meta["printable"] === undefined || meta["printable"] === "true";
     const fresh = arrived_at_ms > cutoffMs;
     const verbatim_submission = meta["verbatim_submission"] === "true" || kind === "submission";
     const preview_required = member?.consent_tier === "preview-required";
-
-    let scopeAuthorized = false;
-    if (author_id === "external") {
-      scopeAuthorized = explicitPrintable;
-    } else if (member && explicitPrintable && member.allowed_scopes.includes(consent_scope)) {
-      switch (member.consent_tier) {
-        case "auto-with-notice":
-        case "preview-required":
-          scopeAuthorized = true;
-          break;
-        case "submission-only":
-          scopeAuthorized = kind === "submission" || verbatim_submission;
-          break;
-        case "explicit-each-time":
-          scopeAuthorized = meta["explicit_consent"] === "true";
-          break;
-      }
-    }
 
     const act = meta["act"];
     if (act !== undefined && act !== "wrote" && act !== "opened" && act !== "merged" && act !== "spoke" && act !== "moved") {
@@ -251,7 +247,9 @@ export function collectEvidence(
     const media = parseCsvList(meta["media"]);
 
     const isSpentSubmission = verbatim_submission && spentSubmissions.has(source_id);
-    const printable = scopeAuthorized && !isSpentSubmission;
+    const printable = explicitPrintable && !isSpentSubmission && scopeAuthorized(
+      member, { author_id, consent_scope, verbatim_submission }, meta["explicit_consent"] === "true",
+    );
 
     items.push({
       source_id,
@@ -271,6 +269,26 @@ export function collectEvidence(
       ...(media.length > 0 ? { media } : {}),
     });
   }
+  return items;
+}
+
+/** Freeze fresh/printable decisions; release repeats the same read without writing a new bundle. */
+export function collectEvidence(
+  homeDir: string,
+  options: {
+    targetDate: string;
+    runId?: string;
+    capAlerts?: EvidenceAlert[];
+    includeArchiveArticles?: boolean;
+  },
+): { bundle: EvidenceBundle; outPath: string; issue: number } {
+  const root = resolve(homeDir);
+  const config = loadPressConfig(root);
+  const prev = lastProvenDelivery(root);
+  const issue = prev ? prev.issue + 1 : 1;
+  const cutoffMs = prev ? prev.sent_at_ms : 0;
+  const runId = options.runId ?? `issue-${String(issue).padStart(3, "0")}-${options.targetDate}`;
+  const items = readInbox(root, consentLedger(root, config), cutoffMs);
 
   let previous_articles: string[] | undefined;
   if (prev && options.includeArchiveArticles !== false) {
@@ -294,56 +312,14 @@ export function collectEvidence(
     ...(previous_articles !== undefined ? { previous_articles } : {}),
   };
 
-  const outPath = join(root, "runs", runId, "evidence", "index.json");
+  const outPath = join(runDirectory(root, runId), "evidence", "index.json");
   writeAtomic(outPath, `${JSON.stringify(bundle, null, 2)}\n`);
   return { bundle, outPath, issue };
 }
 
-function collectProtectedFiles(homeDir: string): string[] {
-  const candidates: string[] = [];
-  for (const top of ["CHARTER.md", "press.json"]) {
-    const p = join(homeDir, top);
-    if (existsSync(p)) candidates.push(top);
-  }
-  for (const dir of ["ledgers", "sent", "archive"]) {
-    const fullDir = join(homeDir, dir);
-    if (!existsSync(fullDir)) continue;
-    for (const file of readdirSync(fullDir).sort()) {
-      const rel = `${dir}/${file}`;
-      const st = lstatSync(join(homeDir, rel));
-      if (st.isFile() && !st.isSymbolicLink()) candidates.push(rel);
-    }
-  }
-  return candidates;
-}
-
-export function captureIntegritySeal(homeDir: string): IntegritySeal {
-  const root = resolve(homeDir);
-  const files: Record<string, string> = {};
-  for (const rel of collectProtectedFiles(root)) {
-    files[rel] = sha256Hex(readFileSync(join(root, rel)));
-  }
-  return { captured_at: new Date().toISOString(), files };
-}
-
-export function assertIntegritySealIntact(homeDir: string, before: IntegritySeal): void {
-  const after = captureIntegritySeal(homeDir);
-  const diffs: string[] = [];
-  for (const [rel, digest] of Object.entries(before.files)) {
-    if (!(rel in after.files)) diffs.push(`removed protected file ${rel}`);
-    else if (after.files[rel] !== digest) diffs.push(`modified protected file ${rel}`);
-  }
-  for (const rel of Object.keys(after.files)) {
-    if (!(rel in before.files)) diffs.push(`added protected file ${rel}`);
-  }
-  if (diffs.length > 0) {
-    throw new Error(`Protected workspace integrity seal broken: ${diffs.join("; ")}`);
-  }
-}
-
 export function assertRunSeal(homeDir: string, runId: string): void {
   const root = resolve(homeDir);
-  const sealPath = join(root, "runs", runId, "seal.json");
+  const sealPath = join(runDirectory(root, runId), "seal.json");
   if (!existsSync(sealPath)) {
     throw new Error(`Missing integrity seal for run "${runId}" at ${sealPath}; run desk first`);
   }
@@ -433,17 +409,19 @@ export function prepareDesk(
 } {
   const root = resolve(homeDir);
   const config = loadPressConfig(root);
-  const evPath = options.evidencePath ?? join(root, "runs", options.runId, "evidence", "index.json");
+  const run = runDirectory(root, options.runId);
+  const evPath = options.evidencePath ?? join(run, "evidence", "index.json");
   if (!existsSync(evPath)) {
     throw new Error(`Missing evidence bundle at ${evPath}; run collect first`);
   }
-  const evidence = readJsonFile<EvidenceBundle>(evPath);
+  const evidenceBytes = readFileSync(evPath);
+  const evidence: EvidenceBundle = JSON.parse(evidenceBytes.toString("utf8"));
   const tplPath = options.templatePath ?? join(root, "templates", "base.html");
-  const deskDir = join(root, "runs", options.runId, "desk");
+  const deskDir = join(run, "desk");
   mkdirSync(join(deskDir, "evidence"), { recursive: true });
 
   const deskEvidencePath = join(deskDir, "evidence", "index.json");
-  copyFileSync(evPath, deskEvidencePath);
+  writeAtomic(deskEvidencePath, evidenceBytes);
 
   const draftName = `issue-${String(evidence.issue).padStart(3, "0")}.html`;
   const draftPath = join(deskDir, draftName);
@@ -456,15 +434,21 @@ export function prepareDesk(
 
   const structure = buildStructure(config, evidence);
   const structurePath = join(deskDir, "structure.json");
-  writeAtomic(structurePath, `${JSON.stringify(structure, null, 2)}\n`);
+  const structureBytes = `${JSON.stringify(structure, null, 2)}\n`;
+  writeAtomic(structurePath, structureBytes);
   const copyTemplatePath = join(deskDir, "copy.template.json");
   writeAtomic(copyTemplatePath, `${JSON.stringify(copyTemplate(structure), null, 2)}\n`);
 
   const taskPath = join(deskDir, "TASK.md");
   writeAtomic(taskPath, buildTaskMarkdown(config, evidence, draftName, structure));
 
-  const sealPath = join(root, "runs", options.runId, "seal.json");
-  writeAtomic(sealPath, `${JSON.stringify(captureIntegritySeal(root), null, 2)}\n`);
+  const sealPath = join(run, "seal.json");
+  const seal = {
+    ...captureIntegritySeal(root),
+    evidence_sha256: sha256Hex(evidenceBytes),
+    structure_sha256: sha256Hex(structureBytes),
+  };
+  writeAtomic(sealPath, `${JSON.stringify(seal, null, 2)}\n`);
 
   return { deskDir, taskPath, draftPath, sealPath, structurePath, copyTemplatePath };
 }
@@ -564,6 +548,67 @@ export function loadPriorArchiveHtmls(homeDir: string): string[] {
     .map((f) => readFileSync(join(archiveDir, f), "utf8"));
 }
 
+/** Never use a frozen printable flag as evidence of present permission. */
+function checkConsent(root: string, config: PressConfig, evidence: EvidenceBundle): void {
+  const ledger = consentLedger(root, config);
+  const notes = readInbox(root, ledger, evidence.cutoff_ms);
+  const current = new Map(notes.map((note) => [note.source_id, note]));
+  const seen = new Set<string>();
+  requireRelease(current.size === notes.length, "ambiguous inbox source");
+  for (const item of evidence.items) {
+    requireRelease(typeof item.source_id === "string" && item.source_id.trim() && !seen.has(item.source_id)
+      && typeof item.author_id === "string" && item.author_id.trim()
+      && typeof item.consent_scope === "string" && item.consent_scope.trim()
+      && typeof item.printable === "boolean" && typeof item.verbatim_submission === "boolean"
+      && (item.kind !== "submission" || item.verbatim_submission)
+      && Number.isSafeInteger(item.arrived_at_ms) && item.arrived_at_ms >= 0
+      && item.fresh === (item.arrived_at_ms > evidence.cutoff_ms), "invalid evidence or consent fields");
+    seen.add(item.source_id);
+    if (!item.fresh || !item.printable) continue;
+    const member = ledger.membersById.get(item.author_id);
+    const note = current.get(item.source_id);
+    // Imported evidence can use standing authority, never invent per-item permission.
+    if (note) {
+      requireRelease(JSON.stringify(note, Object.keys(note).sort()) === JSON.stringify(item, Object.keys(item).sort()),
+        "current inbox evidence or consent differs");
+    }
+    requireRelease(scopeAuthorized(member, item, note?.printable === true)
+      && (item.preview_required ?? false) === (member?.consent_tier === "preview-required")
+      && !(item.verbatim_submission && ledger.spentSubmissions.has(item.source_id)), "missing or revoked consent");
+  }
+}
+
+interface Candidate {
+  readonly issue: number;
+  readonly targetDate: string;
+  readonly source: ReleaseSource;
+}
+
+/** Same non-preflight gates at stage and at the last local decision, over the supplied bytes. */
+function reviewCandidate(root: string, candidate: Candidate, bytes: Buffer) {
+  const { binding, evidence, structure } = releaseInputs(root, candidate.source);
+  const prev = lastProvenDelivery(root);
+  const expected = (prev?.issue ?? 0) + 1;
+  requireRelease(candidate.issue === expected, `expected next issue ${expected}`);
+  requireRelease(evidence?.schema_version === 1 && evidence.issue === candidate.issue
+    && evidence.target_date === candidate.targetDate && evidence.previous_issue === prev?.issue
+    && Number.isSafeInteger(evidence.cutoff_ms) && evidence.cutoff_ms === (prev?.sent_at_ms ?? 0)
+    && typeof evidence.frozen_at === "string" && Number.isFinite(Date.parse(evidence.frozen_at))
+    && Array.isArray(evidence.items) && Array.isArray(evidence.alerts), "wrong or stale evidence bundle");
+  const config = loadPressConfig(root);
+  checkConsent(root, config, evidence);
+  const issueHtml = bytes.toString("utf8");
+  requireRelease(Buffer.from(issueHtml, "utf8").equals(bytes), "invalid UTF-8 in staged page");
+  const report = verifyIssue({
+    issueHtml, config, evidence, priorHtmls: loadPriorArchiveHtmls(root),
+    ...(structure !== undefined ? { structure } : {}),
+  });
+  requireRelease(report.passed === true && report.mayShip === true && report.artifactIdentity.length > 0,
+    `issue ${candidate.issue} failed verification: ${report.failures.join("; ")}`);
+  const judgement = deskCheck(issueHtml, config, evidence);
+  return { report, binding, desk: { verdict: judgement.verdict, lines: judgement.lines } };
+}
+
 /** Verify gates + integrity seal and freeze read-only (`0400`) candidate into `.scheduled/`. */
 export function stageIssue(
   homeDir: string,
@@ -578,84 +623,39 @@ export function stageIssue(
   stagedHtmlPath: string;
   stageReceiptPath: string;
   report: GateReport;
-  receipt: StageReceipt;
+  receipt: BoundReceipt;
 } {
   const root = resolve(homeDir);
-  if (!Number.isSafeInteger(options.issue) || options.issue < 1) {
-    throw new Error(`Invalid issue number: ${options.issue}`);
-  }
-  const expectedIssue = (lastProvenDelivery(root)?.issue ?? 0) + 1;
-  if (options.issue !== expectedIssue) {
-    throw new Error(
-      `Cannot stage issue ${options.issue}: expected next issue ${expectedIssue} (last proven delivery is ${expectedIssue - 1})`,
-    );
-  }
-
-  const config = loadPressConfig(root);
-
-  if (options.runId !== undefined) {
-    assertRunSeal(root, options.runId);
-  }
-
-  const issueHtml = readFileSync(resolve(options.draftPath), "utf8");
+  const paths = stagePaths(root, options.issue, options.targetDate);
   const evPath =
-    options.evidencePath ?? (options.runId ? join(root, "runs", options.runId, "evidence", "index.json") : undefined);
+    options.evidencePath ?? (options.runId ? join(runDirectory(root, options.runId), "evidence", "index.json") : undefined);
   if (!evPath || !existsSync(resolve(evPath))) {
     throw new Error(`Cannot stage issue ${options.issue}: missing frozen evidence bundle (pass --evidence or --run)`);
   }
-  const evidence = readJsonFile<EvidenceBundle>(resolve(evPath));
-  if (evidence.issue !== options.issue) {
-    throw new Error(`Cannot stage issue ${options.issue}: evidence bundle is for issue ${evidence.issue}`);
-  }
-  const priorHtmls = loadPriorArchiveHtmls(root);
-  const structurePath =
-    options.runId !== undefined ? join(root, "runs", options.runId, "desk", "structure.json") : undefined;
-  const structure =
-    structurePath !== undefined && existsSync(structurePath)
-      ? readJsonFile<IssueStructure>(structurePath)
-      : undefined;
-
-  const report = verifyIssue({
-    issueHtml,
-    config,
-    evidence,
-    priorHtmls,
-    ...(structure !== undefined ? { structure } : {}),
-  });
-
-  if (!report.mayShip) {
-    throw new Error(`Cannot stage issue ${options.issue}: ${report.failures.join("; ")}`);
-  }
-
-  const judgement = deskCheck(issueHtml, config, evidence);
-
-  const padded = String(options.issue).padStart(3, "0");
-  const stagedHtmlPath = join(root, ".scheduled", `issue-${padded}-${options.targetDate}.html`);
-  const stageReceiptPath = join(root, ".scheduled", `issue-${padded}-${options.targetDate}.stage.json`);
-
-  if (existsSync(stagedHtmlPath)) {
-    chmodSync(stagedHtmlPath, 0o600);
-    rmSync(stagedHtmlPath, { force: true });
-  }
-  const bytes = Buffer.from(issueHtml, "utf8");
-  const sha256 = sha256Hex(bytes);
-  writeAtomic(stagedHtmlPath, bytes, 0o400);
-  chmodSync(stagedHtmlPath, 0o400);
-
-  const receipt: StageReceipt = {
+  const source = { run_id: options.runId ?? null, evidence: relative(root, resolve(evPath)) };
+  const bytes = readFileSync(resolve(options.draftPath));
+  const { report, binding, desk } = reviewCandidate(root, { ...options, source }, bytes);
+  const receipt: BoundReceipt = {
     schema_version: 1,
     issue: options.issue,
     target_date: options.targetDate,
-    sha256,
+    sha256: sha256Hex(bytes),
     artifact_identity: report.artifactIdentity,
     staged_at: new Date().toISOString(),
-    canonical_file: stagedHtmlPath,
+    canonical_file: paths.html,
     bytes: bytes.length,
-    desk_check: { verdict: judgement.verdict, lines: judgement.lines },
+    desk_check: desk,
+    release: binding,
   };
-  writeAtomic(stageReceiptPath, `${JSON.stringify(receipt, null, 2)}\n`, 0o600);
-
-  return { stagedHtmlPath, stageReceiptPath, report, receipt };
+  const raw = `${JSON.stringify(receipt, null, 2)}\n`;
+  assertCurrentBinding(binding, releaseInputs(root, source).binding);
+  // Invalidate the old decision before replacing anything. Publish the proof last.
+  rmSync(paths.approval, { force: true });
+  rmSync(paths.proof, { force: true });
+  writeAtomic(paths.html, bytes, 0o400);
+  writeAtomic(paths.receipt, raw, 0o600);
+  writeAtomic(paths.proof, `${sha256Hex(raw)}\n`, 0o400);
+  return { stagedHtmlPath: paths.html, stageReceiptPath: paths.receipt, report, receipt };
 }
 
 /** Multi-flag human approval gate prior to external dispatch. Stages approval only; never transmits. */
@@ -664,31 +664,39 @@ export function confirmSend(
   options: { stagedPath: string; iAmTheKeeper: boolean; confirm: string },
 ): { approvalPath: string; sha256: string; issue: number; targetDate: string } {
   const root = resolve(homeDir);
-  if (!options.iAmTheKeeper) {
+  if (options.iAmTheKeeper !== true) {
     throw new Error("Refusing send approval: --i-am-the-keeper is required");
   }
-  const stagedPath = resolve(options.stagedPath);
-  const receiptPath = stagedPath.replace(/\.html$/u, ".stage.json");
-  if (!existsSync(stagedPath) || !existsSync(receiptPath)) {
-    throw new Error(`Missing staged artifact or receipt for ${stagedPath}`);
+  const paths = confirmationPaths(root, options.stagedPath, options.confirm);
+  try {
+    // A failed refresh must not leave a previous local approval active.
+    rmSync(paths.approval, { force: true });
+    return approveSnapshot(root, paths, options.confirm);
+  } catch (error) {
+    // A detected withdrawal must survive restoring the old input bytes. Retain
+    // the receipt for audit, but only a new stage can issue a replacement pin.
+    rmSync(paths.proof, { force: true });
+    throw error;
   }
-  const receipt = readJsonFile<StageReceipt>(receiptPath);
-  const expectedConfirm = `SEND-ISSUE-${receipt.issue}`;
-  if (options.confirm !== expectedConfirm) {
-    throw new Error(`Refusing send approval: --confirm must equal "${expectedConfirm}"`);
-  }
+}
 
-  const actualSha = sha256Hex(readFileSync(stagedPath));
-  if (actualSha !== receipt.sha256) {
-    throw new Error(`Refusing send approval: SHA-256 mismatch (${actualSha} !== ${receipt.sha256})`);
-  }
-
+function approveSnapshot(root: string, paths: ReturnType<typeof stagePaths>, confirm: string) {
+  const { receipt, receiptDigest, bytes } = readStaged(paths);
   const deliveryPath = join(root, "sent", `issue-${String(receipt.issue).padStart(3, "0")}.delivery.json`);
   if (existsSync(deliveryPath)) {
     throw new Error(`Refusing duplicate send: delivery record already exists at ${deliveryPath}`);
   }
 
-  const approvalPath = stagedPath.replace(/\.html$/u, ".approved.json");
+  const candidate = { issue: receipt.issue, targetDate: receipt.target_date, source: receipt.release };
+  const { binding, report, desk } = reviewCandidate(root, candidate, bytes);
+  assertCurrentBinding(receipt.release, binding);
+  requireRelease(identityMatches(receipt.artifact_identity, report.artifactIdentity)
+    && JSON.stringify(receipt.desk_check) === JSON.stringify(desk), "stale verification proof");
+
+  // Verification can be expensive. Recheck both sides of the binding before publishing approval.
+  assertCurrentBinding(binding, releaseInputs(root, binding).binding);
+  requireRelease(readStaged(paths).receiptDigest === receiptDigest, "snapshot replaced during confirmation");
+  const approvalPath = paths.approval;
   writeAtomic(
     approvalPath,
     `${JSON.stringify(
@@ -696,20 +704,22 @@ export function confirmSend(
         schema_version: 1,
         issue: receipt.issue,
         target_date: receipt.target_date,
-        sha256: actualSha,
+        sha256: receipt.sha256,
+        stage_sha256: receiptDigest,
+        artifact_identity: report.artifactIdentity,
         approved_at: new Date().toISOString(),
-        confirm: options.confirm,
+        confirm,
       },
       null,
       2,
     )}\n`,
     0o400,
   );
-  return { approvalPath, sha256: actualSha, issue: receipt.issue, targetDate: receipt.target_date };
+  return { approvalPath, sha256: receipt.sha256, issue: receipt.issue, targetDate: receipt.target_date };
 }
 
 /**
- * Record dispatch outcome and require 3-layer proof (when enabled) before setting `status: "proven"`
+ * Record dispatch outcome and require 3-layer proof before setting `status: "proven"`
  * and promoting into `archive/`. Unproven sends stay `sent-unproven` and do not advance issue numbering.
  */
 export function recordDelivery(
@@ -734,30 +744,33 @@ export function recordDelivery(
       `Cannot record delivery for issue ${options.issue}: expected next issue ${expectedIssue} (last proven delivery is ${expectedIssue - 1})`,
     );
   }
-  const config = loadPressConfig(root);
+  loadPressConfig(root); // An older receipt-only preference cannot waive an endpoint observation.
   const padded = String(options.issue).padStart(3, "0");
   const recordPath = join(root, "sent", `issue-${padded}.delivery.json`);
 
-  if (existsSync(recordPath)) {
-    const existing = readJsonFile<DeliveryRecord>(recordPath);
+  const existing = existsSync(recordPath) ? readJsonFile<DeliveryRecord>(recordPath) : undefined;
+  if (existing) {
     if (existing.status === "proven") {
       throw new Error(`Issue ${options.issue} already has a proven delivery record`);
     }
     if (existing.sha256 !== options.sha256 || existing.target_date !== options.targetDate) {
       throw new Error(`Cannot amend unproven delivery with different sha256/target_date`);
     }
+    for (const key of ["send_receipt", "platform_record", "endpoint_confirm"] as const) {
+      const pinned = existing.proof[key]?.trim();
+      requireRelease(!pinned || options.proof[key]?.trim() === pinned, `Cannot discard or replace ${key} for the recorded attempt`);
+    }
+    requireRelease(!existing.artifact_identity || existing.artifact_identity === options.artifactIdentity,
+      "Cannot change the artifact for the recorded attempt");
   }
 
-  const sentAt = options.sentAt ?? new Date().toISOString();
+  const sentAt = options.sentAt ?? existing?.sent_at ?? new Date().toISOString();
   const sentAtMs = Date.parse(sentAt);
-  if (!Number.isFinite(sentAtMs)) {
+  if (!Number.isSafeInteger(sentAtMs) || sentAtMs < 0) {
     throw new Error(`Invalid sentAt timestamp: ${sentAt}`);
   }
-
-  const p1 = Boolean(options.proof.send_receipt?.trim());
-  const p2 = Boolean(options.proof.platform_record?.trim());
-  const p3 = Boolean(options.proof.endpoint_confirm?.trim());
-  const proven = config.delivery.require_three_layer_proof ? p1 && p2 && p3 : p1;
+  requireRelease(!existing || existing.sent_at_ms === sentAtMs, "Cannot change the time of the recorded attempt");
+  const proven = completeDelivery(options.proof);
 
   const proof: DeliveryProof = {
     ...(options.proof.send_receipt?.trim() ? { send_receipt: options.proof.send_receipt.trim() } : {}),

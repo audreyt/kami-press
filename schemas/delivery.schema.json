@@ -5,6 +5,12 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "issue", "target_date", "sha256", "sent_at", "sent_at_ms", "status", "proof"],
+  "if": { "properties": { "status": { "const": "proven" } } },
+  "then": {
+    "properties": {
+      "proof": { "required": ["send_receipt", "platform_record", "endpoint_confirm"] }
+    }
+  },
   "properties": {
     "schema_version": { "const": 1 },
     "issue": { "type": "integer", "minimum": 1 },
@@ -18,9 +24,9 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "send_receipt": { "type": "string" },
-        "platform_record": { "type": "string" },
-        "endpoint_confirm": { "type": "string" }
+        "send_receipt": { "type": "string", "pattern": "\\S" },
+        "platform_record": { "type": "string", "pattern": "\\S" },
+        "endpoint_confirm": { "type": "string", "pattern": "\\S" }
       }
     }
   }

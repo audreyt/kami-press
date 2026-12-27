@@ -169,7 +169,7 @@
       "required": ["mode", "require_three_layer_proof", "allow_scripts"],
       "properties": {
         "mode": { "enum": ["human-stage", "scheduled-cron"] },
-        "require_three_layer_proof": { "type": "boolean" },
+        "require_three_layer_proof": { "type": "boolean", "deprecated": true, "description": "Legacy field. A receipt alone can no longer mark a delivery proven, even when false." },
         "allow_scripts": { "type": "boolean" }
       }
     }
