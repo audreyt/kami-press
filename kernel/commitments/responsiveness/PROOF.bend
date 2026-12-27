@@ -45,3 +45,8 @@ def L.no_positive_report(closed, accountable, independent): {==}
 def L.no_accountable_source(closed, independent): {==}
 def L.sentiment_alone_earns_nothing(): {==}
 def L.supported_report_counts(closed): {==}
+
+def L.missing_original_version_holds_repair(h, r, passed, a, c, t): {==}
+def L.another_rules_appeal_does_not_count(): {==}
+def L.another_versions_passing_test_does_not_count(): {==}
+def L.tested_repair_of_the_applied_rule_counts(): {==}

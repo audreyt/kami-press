@@ -59,6 +59,23 @@ def complete(history: History, repair: Repair) -> Bool:
 def revision(history: History, repair: Repair, passed: Bool) -> Bool:
   Bool.and(passed, complete(history, repair))
 
+# Independent records: the decision and appeal cite the original version;
+# the proposed remedy and the regression result identify the tested candidate.
+def version_pair(recorded: Nat, cited: Nat) -> Bool:
+  match recorded:
+    case 0n: False{}
+    case 1n+n: same(1n+n, cited)
+
+def bound_versions(applied: Nat, appealed: Nat, candidate: Nat, tested: Nat) -> Bool:
+  Bool.and(version_pair(applied, appealed), version_pair(candidate, tested))
+
+type Versions is Data:
+  Versions{applied: Nat, appealed: Nat, candidate: Nat, tested: Nat}
+
+def checked_revision(history: History, repair: Repair, passed: Bool, versions: Versions) -> Bool:
+  match versions:
+    case Versions{a, b, c, d}: Bool.and(bound_versions(a, b, c, d), revision(history, repair, passed))
+
 # Evidence of reported improvement after loss and attempted repair.
 type Feedback is Data:
   Feedback{closed: Bool, improved: Bool, accountable: Bool, independent: Bool}

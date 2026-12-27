@@ -1,4 +1,5 @@
 import { unreachable, type CommonEvent, type Event, type Verdict } from "./trace";
+import { floodRegister } from "./flood";
 
 function percentage(n: number) {
   return Number.isFinite(n) && n >= 0 && n <= 100;
@@ -16,6 +17,10 @@ export function decide(event: Exclude<Event, CommonEvent>, history: readonly Eve
       const voices = new Set(positions.map(p => p.group));
       if (!roster.length || new Set(roster).size !== roster.length || voices.size !== positions.length ||
           positions.some(p => !roster.includes(p.group))) return { blocked: "invalid-roster" };
+      if (event.rollVersion !== floodRegister.version) return { blocked: "different-roster-version" };
+      if (roster.length !== floodRegister.groups.length || floodRegister.groups.some(g => !roster.includes(g))) {
+        return { blocked: "changed-frozen-roster" };
+      }
       const missing = roster.filter(group => !voices.has(group));
       const dissent = positions.filter(p => p.vote === "object").map(p => p.group);
       if (event.claimUnanimity && (missing.length || dissent.length)) return { blocked: "false-unanimity" };
@@ -26,6 +31,7 @@ export function decide(event: Exclude<Event, CommonEvent>, history: readonly Eve
     }
     case "incident": {
       const { desks, funded, authorised, escrow, elapsedHours, denialPct, appealsPct } = event;
+      if (!Number.isSafeInteger(event.ruleVersion) || event.ruleVersion <= 0) return { blocked: "missing-rule-version" };
       if (![desks, funded, authorised].every(Number.isSafeInteger) || desks <= 0 ||
           desks > funded || desks > authorised || !escrow) return { blocked: "unbacked-promise" };
       if (!percentage(denialPct) || !percentage(appealsPct)) return { blocked: "invalid-rate" };
@@ -47,19 +53,28 @@ export function decide(event: Exclude<Event, CommonEvent>, history: readonly Eve
       if (event.appealsPct > 15 && event.continueTrial) return { blocked: "trial-must-roll-back" };
       return { outcome: event.continueTrial ? "limited-trial" : "rolled-back" };
     }
-    case "translation-failure":
-      if (!history.some(e => e.kind === "incident" && e.id === event.target)) {
-        return { blocked: "wrong-denial" };
-      }
+    case "translation-failure": {
+      const denial = history.find(e => e.id === event.target);
+      if (denial?.kind !== "incident") return { blocked: "wrong-denial" };
+      if (event.appliedRule !== denial.ruleVersion) return { blocked: "wrong-applied-rule" };
+      if (!plain(event.regression)) return { blocked: "missing-regression" };
       if (!event.paidReview) return { blocked: "unpaid-community-review" };
       return { outcome: "pause-for-translation", open: ["d:retest"] };
-    case "repair":
+    }
+    case "repair": {
+      const appeal = history.find(e => e.id === event.target);
+      if (appeal?.kind !== "translation-failure" || event.regression !== appeal.regression) {
+        return { blocked: "wrong-appeal-regression" };
+      }
+      if (!Number.isSafeInteger(event.candidateRule) || event.candidateRule <= 0 ||
+          event.testedRule !== event.candidateRule) return { blocked: "wrong-tested-rule" };
       if (!event.bilingual || event.autoDeny) return { blocked: "human-review-required" };
       if (!event.permanentGate || !event.retestPassed) return { blocked: "regression-gate-required" };
       return {
         outcome: "human-confirmation", close: ["d:human-review", "d:retest"],
         open: ["d:ask-claimant"], facts: { trust: "not-measured" },
       };
+    }
     case "redress":
       if (!history.some(e => e.kind === "incident" && e.id === event.target)) return { blocked: "wrong-denial" };
       if (!event.fundedSameDay || !event.supplementPaid || !event.apology || !event.expedited) {

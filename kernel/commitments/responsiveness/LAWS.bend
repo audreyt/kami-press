@@ -92,3 +92,21 @@ law sentiment_alone_earns_nothing:
 law supported_report_counts:
   for closed: Bool
   {K.credit(K.Feedback{closed, True{}, True{}, True{}}) == True{} : Bool}
+
+law missing_original_version_holds_repair:
+  for h: K.History
+  for r: K.Repair
+  for passed: Bool
+  for a: Nat
+  for c: Nat
+  for t: Nat
+  {K.checked_revision(h, r, passed, K.Versions{0n,a,c,t}) == False{} : Bool}
+
+law another_rules_appeal_does_not_count:
+  {K.checked_revision(K.History{True{},True{},True{}}, K.Repair{2n,2n,2n}, True{}, K.Versions{1n,3n,2n,2n}) == False{} : Bool}
+
+law another_versions_passing_test_does_not_count:
+  {K.checked_revision(K.History{True{},True{},True{}}, K.Repair{2n,2n,2n}, True{}, K.Versions{1n,1n,2n,1n}) == False{} : Bool}
+
+law tested_repair_of_the_applied_rule_counts:
+  {K.checked_revision(K.History{True{},True{},True{}}, K.Repair{2n,2n,2n}, True{}, K.Versions{1n,1n,2n,2n}) == True{} : Bool}

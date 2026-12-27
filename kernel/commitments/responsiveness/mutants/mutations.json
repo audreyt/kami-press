@@ -24,6 +24,12 @@
       "find": "case Feedback{_, improved, accountable, independent}:\n      Bool.and(improved, Bool.and(accountable, independent))",
       "replace": "case Feedback{closed, improved, accountable, independent}:\n      Bool.and(improved, Bool.and(accountable, Bool.or(closed, independent)))",
       "expect": {"law": "sentiment_alone_earns_nothing"}
+    },
+    {
+      "name": "credit a passing regression from a different rule version",
+      "find": "Bool.and(version_pair(applied, appealed), version_pair(candidate, tested))",
+      "replace": "version_pair(applied, appealed)",
+      "expect": {"law": "another_versions_passing_test_does_not_count"}
     }
   ]
 }

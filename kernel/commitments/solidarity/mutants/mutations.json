@@ -30,6 +30,12 @@
       "find": "case True{} True{} Recovery{True{}, True{}, True{}}: True{}",
       "replace": "case _ True{} Recovery{True{}, True{}, True{}}: True{}",
       "expect": {"law": "no_forced_move"}
+    },
+    {
+      "name": "compare a different roster under the same version",
+      "find": "case Con{y, ys}: Bool.and(Nat.is_eq(x, y), same_seats(xs, ys))",
+      "replace": "case Con{y, ys}: same_seats(xs, ys)",
+      "expect": {"law": "equal_headcounts_can_hide_a_replacement"}
     }
   ]
 }

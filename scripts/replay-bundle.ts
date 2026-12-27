@@ -10,7 +10,8 @@ import { check, models, root, sources, validate } from "./commitments";
 import { scanContentForPii } from "./pii-audit";
 import { demonstration } from "../examples/commitments/run";
 
-const edition = "2026-12-27";
+const editionDate = "2026-12-27";
+const edition = `${editionDate}-r2`;
 const files = new Map<string, string>();
 const downloads = new Map<string, string>();
 const encode = (value: unknown) => JSON.stringify(value, null, 4) + "\n";
@@ -101,7 +102,7 @@ async function zip() {
       const dest = join(work, path);
       mkdirSync(dirname(dest), { recursive: true });
       writeFileSync(dest, body, { flag: "wx", mode: 0o644 });
-      const stamp = new Date(`${edition}T00:00:00Z`);
+      const stamp = new Date(`${editionDate}T00:00:00Z`);
       utimesSync(dest, stamp, stamp);
     }
     const child = Bun.spawn(["zip", "-X", "-q", "-", ...[...files.keys()].sort()], {

@@ -5,15 +5,22 @@ const route = "housing-counter";
 type Group = "renters" | "homeowners" | "displaced-workers";
 type Position = Readonly<{ group: Group; vote: "support" | "object" }>;
 
+// Agreed before the returns arrive. A submitted return cannot replace this register.
+export const floodRegister = {
+  version: 1,
+  groups: ["renters", "homeowners", "displaced-workers"],
+} as const;
+
 export type FloodEvent = (Entry & Readonly<
-  | { kind: "listen"; roster: readonly Group[]; positions: readonly Position[];
+  | { kind: "listen"; rollVersion: number; roster: readonly Group[]; positions: readonly Position[];
       highNeed: boolean; sparseRecords: boolean; claimUnanimity: boolean }
   | { kind: "incident"; denialPct: number; appealsPct: number; desks: number; funded: number;
-      authorised: number; elapsedHours: number; escrow: boolean }
+      authorised: number; elapsedHours: number; escrow: boolean; ruleVersion: number }
   | { kind: "shadow"; days: number; action: "recommend" | "pay" }
   | { kind: "canary"; sharePct: number; stratified: boolean; appealsPct: number; continueTrial: boolean }
-  | { kind: "translation-failure"; target: Entry["id"]; paidReview: boolean }
-  | { kind: "repair"; bilingual: boolean; autoDeny: boolean; retestPassed: boolean; permanentGate: boolean }
+  | { kind: "translation-failure"; target: Entry["id"]; paidReview: boolean; appliedRule: number; regression: string }
+  | { kind: "repair"; target: Entry["id"]; regression: string; candidateRule: number; testedRule: number;
+      bilingual: boolean; autoDeny: boolean; retestPassed: boolean; permanentGate: boolean }
   | { kind: "redress"; target: Entry["id"]; fundedSameDay: boolean;
       supplementPaid: boolean; apology: boolean; expedited: boolean }
   | { kind: "coalition"; endorsements: readonly Group[]; sharesContact: boolean; discountsSuspectLinks: boolean }
@@ -22,7 +29,7 @@ export type FloodEvent = (Entry & Readonly<
 
 const listen = {
   decisionId, id: "e:kiosk", kind: "listen", pack: 1,
-  roster: ["renters", "homeowners", "displaced-workers"],
+  rollVersion: floodRegister.version, roster: [...floodRegister.groups],
   positions: [{ group: "homeowners", vote: "support" }, { group: "renters", vote: "object" }],
   highNeed: true, sparseRecords: true, claimUnanimity: false,
   label: label("A renter without a lease objects to the proof rule. Give a receipt and prioritise human review.",
@@ -31,7 +38,7 @@ const listen = {
 
 const incident = {
   decisionId, id: "e:denial", kind: "incident", pack: 2,
-  denialPct: 31, appealsPct: 10, desks: 3, funded: 3, authorised: 3, elapsedHours: 24, escrow: true,
+  denialPct: 31, appealsPct: 10, desks: 3, funded: 3, authorised: 3, elapsedHours: 24, escrow: true, ruleVersion: 1,
   label: label("The old 30-day rule wrongly denied the claim before review. The board pauses it and arranges provisional relief.",
     "舊規定要求提出 30 天的證明，沒等人工審查就誤駁申請。監督委員會叫停，安排暫付款。"),
 } as const;
@@ -51,6 +58,7 @@ const canary = {
 
 const repair = {
   decisionId, id: "e:repair", kind: "repair", pack: 4,
+  target: "e:appeal", regression: "translation-review", candidateRule: 2, testedRule: 2,
   bilingual: true, autoDeny: false, retestPassed: true, permanentGate: true,
   label: label("Bilingual reviewers confirm the provisional award and keep the community test for future releases.",
     "雙語審查員確認暫付款轉為正式核付，後續改版都要通過社群的測試。"),
@@ -85,6 +93,7 @@ export const flood = {
     listen, incident, shadow, canary,
     {
       decisionId, id: "e:appeal", kind: "translation-failure", pack: 4, target: "e:denial", paidReview: true,
+      appliedRule: 1, regression: "translation-review",
       label: label("The language group challenges the denial. Its paid translation test fails. Pause the trial.",
         "語言社群對駁回決定提出異議。社群受酬設計的翻譯測試沒過，暫停試行。"),
     },
@@ -116,6 +125,9 @@ export const flood = {
 export const floodAlternatives = [
   { ...listen, claimUnanimity: true,
     label: label("Count dissent and silence as approval.", "把反對和沉默都算成贊成。") },
+  { ...listen, roster: ["homeowners"], positions: [{ group: "homeowners", vote: "support" }], claimUnanimity: true,
+    label: label("Keep the version but remove everyone except the group that agreed.",
+      "沿用原名冊版本，卻把同意以外的群體全數移除。") },
   { ...incident, funded: 2,
     label: label("Promise three desks on a budget for two.", "只有兩個櫃臺的預算，卻承諾開三個。") },
   { ...shadow, action: "pay",
@@ -125,6 +137,9 @@ export const floodAlternatives = [
       "申訴率達 16%，卻沿用全案的 20% 門檻，繼續試行。") },
   { ...repair, autoDeny: true,
     label: label("Keep automatic denial for uncertain translations.", "翻譯有疑義時，仍自動駁回。") },
+  { ...repair, testedRule: 1,
+    label: label("Credit the fix in rule 2 with a passing test of rule 1.",
+      "拿第一版通過的測試，聲稱第二版已修好。") },
   { ...redress, supplementPaid: false,
     label: label("Count money set aside as a supplement paid.", "把備妥款項當成已經補發。") },
   { ...coalition, endorsements: ["homeowners", "homeowners"],

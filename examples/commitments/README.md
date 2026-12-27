@@ -29,6 +29,12 @@ illustrative inputs. They do not describe a city or set policy.
 | 5. Solidarity · 團結力 | Renters and homeowners back **bilingual review**, not the original lease rule. Counting the same group twice fails. |
 | 6. Symbiosis · 共生力 | Rehearse continuity, take one more appeal, stop at six weeks and transfer the current list. The housing office answers the appeal. The claimant still gets to judge the repair. |
 
+The register predates the kiosk return. Even if every remaining group
+endorsed the proposal, dropping a group cannot change what this round
+claims. Follow `e:denial` → `e:appeal` → `e:repair` to check the original
+rule version, the challenged decision and the named regression on the
+candidate version. A green test of the old rule leaves the retest due.
+
 ## Elm Street Gazette · 榆樹街報
 
 The [fictional charter](../elm-street-gazette/CHARTER.md) gives readers a

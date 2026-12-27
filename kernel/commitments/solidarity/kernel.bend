@@ -60,3 +60,37 @@ def portable(chosen: Bool, authorised: Bool, result: Recovery) -> Bool:
   match chosen authorised result:
     case True{} True{} Recovery{True{}, True{}, True{}}: True{}
     case _ _ _: False{}
+
+# Each list is the complete agreed register of stable group IDs in canonical order.
+type Round is Data:
+  Round{version: Nat, seats: List<&2, Nat>}
+
+type Series is Data:
+  Comparable{}
+  NewSeries{}
+  InvalidRound{}
+
+def same_seats(before: List<&2, Nat>, after: List<&2, Nat>) -> Bool:
+  match before:
+    case Nil{}:
+      match after:
+        case Nil{}: True{}
+        case Con{_, _}: False{}
+    case Con{x, xs}:
+      match after:
+        case Nil{}: False{}
+        case Con{y, ys}: Bool.and(Nat.is_eq(x, y), same_seats(xs, ys))
+
+def classify(same_version: Bool, same_register: Bool, later: Bool) -> Series:
+  match same_version same_register later:
+    case True{} True{} _: Comparable{}
+    case False{} _ True{}: NewSeries{}
+    case _ _ _: InvalidRound{}
+
+def series(before: Round, after: Round) -> Series:
+  match before after:
+    case Round{1n+p, Con{x, xs}} Round{1n+q, Con{y, ys}}:
+      +old = p
+      +new = q
+      classify(Nat.is_eq(old, new), same_seats(Con{x, xs}, Con{y, ys}), Nat.is_lt(old, new))
+    case _ _: InvalidRound{}

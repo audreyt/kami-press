@@ -34,6 +34,14 @@ original decision, challenge and reply, plus the linked repair. `revision`
 also requires the candidate documentation rule to pass that test. Even a
 pass on incident 3 leaves incident 2 unresolved.
 
+For a versioned decision, use `checked_revision`, not `revision` alone.
+The appeal must cite the rule version on the original decision; the passing
+regression must cite the candidate version on the remedy. All four version
+references must be present (positive). For example, a decision under rule 1
+can be corrected by rule 2. Passing a test of rule 1 does not check rule 2,
+even when the incident number is right. Inspect the underlying case and test
+records independently; matching labels do not authenticate them.
+
 ## Trust after a loss
 
 After a bad outcome and attempted repair, `credit` counts a report of

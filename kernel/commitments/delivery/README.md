@@ -22,13 +22,15 @@ same message key and be bound to the exact edition and intended audience.
 `exceptionalAttempt` is deliberately not an input to `account`: recovering
 from a bookkeeping error cannot manufacture any of these records.
 
-In the public [delivery schema](../../../schemas/delivery.schema.json),
+In the public [delivery schema](https://github.com/audreyt/kami-press/blob/ebeb7c6d5965148083943614f3c4c058ff2808a3/schemas/delivery.schema.json),
 `send_receipt` corresponds to the receipt, `platform_record` to the mirror
 plus joined transport records, and `endpoint_confirm` to the independent
 acknowledgment. These are semantic correspondences, not validation of those
-strings. The [existing recorder](../../../engine/workspace.ts) checks field
-presence and has a receipt-only configuration. This kernel models neither
-that weaker policy nor the truth of a nonempty field.
+strings. The [0.5.0 recorder](https://github.com/audreyt/kami-press/blob/ebeb7c6d5965148083943614f3c4c058ff2808a3/engine/workspace.ts)
+requires all three non-blank references for the same attempt before marking
+it proven, even if an older configuration asks for a receipt alone. Missing
+evidence means reconcile the attempt, not resend. Neither the recorder nor
+this model establishes that a supplied reference is authentic.
 
 ## A failure worth reproducing
 

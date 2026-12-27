@@ -1,6 +1,6 @@
 # Check a promise · 查查這項承諾
 
-**27 December 2026 · 2026 年 12 月 27 日**
+**27 December 2026, revision 2 · 2026 年 12 月 27 日，第二版**
 
 This is a proof kit, not a copy of a deployment. It contains no personal
 records. The flood assistant and the Elm Street Gazette are fictional. Do
@@ -8,6 +8,16 @@ not supply real claims or messages. The examples cannot send anything.
 
 這是驗算包，不是服務部署。洪水機器人和《榆樹街報》都是虛構案例，
 不需要任何真實申請、通訊或授權紀錄。範例不會寄出訊息。
+
+Revision 2 keeps the [first edition](https://civic.ai/assets/commitments/2026-12-27/replay.zip)
+available unchanged. Try removing a group from the frozen roster, or
+presenting a passing regression for a different rule version. Neither earns
+credit. The delivery notes also correct the account of the 0.5.0 recorder:
+a send receipt alone never proves delivery, including in a legacy workspace.
+
+第一版保留原檔。第二版可以試兩件事：從原名冊抽掉一個群體，或拿另一版
+規則通過的測試來結案。兩者都不算數。遞送說明也已更正：即使沿用舊設定，
+0.5.0 也不會只憑寄件收據就認定已送達。
 
 ## Follow one decision · 跟著一件決定走
 

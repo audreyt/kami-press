@@ -110,3 +110,18 @@ law all_three_must_survive:
 
 law chosen_handover_works:
   {K.portable(True{}, True{}, K.Recovery{True{}, True{}, True{}}) == True{} : Bool}
+
+law unchanged_register_is_comparable:
+  {K.series(K.Round{1n,[1n,2n]}, K.Round{1n,[1n,2n]}) == K.Comparable{} : K.Series}
+
+law smaller_register_cannot_reuse_version:
+  {K.series(K.Round{1n,[1n,2n]}, K.Round{1n,[1n]}) == K.InvalidRound{} : K.Series}
+
+law equal_headcounts_can_hide_a_replacement:
+  {K.series(K.Round{1n,[1n,2n]}, K.Round{1n,[1n,3n]}) == K.InvalidRound{} : K.Series}
+
+law changed_register_starts_a_new_series:
+  {K.series(K.Round{1n,[1n,2n]}, K.Round{2n,[1n]}) == K.NewSeries{} : K.Series}
+
+law old_version_cannot_restart_a_series:
+  {K.series(K.Round{2n,[1n]}, K.Round{1n,[1n,2n]}) == K.InvalidRound{} : K.Series}

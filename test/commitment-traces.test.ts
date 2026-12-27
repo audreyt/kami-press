@@ -54,12 +54,27 @@ describe("Flood assistant", () => {
 
   test("each counterexample stops at the attempted act for the relevant reason", () => {
     expect(report.flood.counterfactuals.map(c => [c.stoppedAt, c.stopped])).toEqual([
-      ["e:kiosk", "false-unanimity"], ["e:denial", "unbacked-promise"],
+      ["e:kiosk", "false-unanimity"], ["e:kiosk", "changed-frozen-roster"], ["e:denial", "unbacked-promise"],
       ["e:shadow", "shadow-cannot-pay"], ["e:trial", "trial-must-roll-back"],
-      ["e:repair", "human-review-required"], ["e:redress", "incomplete-redress"],
+      ["e:repair", "human-review-required"], ["e:repair", "wrong-tested-rule"], ["e:redress", "incomplete-redress"],
       ["e:remedy", "missing-cross-group-support"],
       ["e:transfer", "private-history"], ["e:transfer", "duties-not-conserved"],
     ]);
+  });
+
+  test("reordering the same registered groups does not change the result", () => {
+    const inputs = flood.events.map(e => e.kind === "listen" ? { ...e, roster: [...e.roster].reverse() } : e);
+    expect(replay("flood", inputs).complete).toBe(true);
+  });
+
+  test("the appeal must cite the rule on the original denial", () => {
+    const inputs = flood.events.map(e => e.kind === "translation-failure" ? { ...e, appliedRule: 2 } : e);
+    expect(replay("flood", inputs).stopped).toBe("wrong-applied-rule");
+  });
+
+  test("a different regression of the right rule does not close the appeal", () => {
+    const inputs = flood.events.map(e => e.kind === "repair" ? { ...e, regression: "payment-review" } : e);
+    expect(replay("flood", inputs).stopped).toBe("wrong-appeal-regression");
   });
 });
 

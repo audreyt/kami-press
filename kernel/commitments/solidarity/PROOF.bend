@@ -60,3 +60,9 @@ def L.all_three_must_survive(file, consents, contacts):
     case True{} True{} True{}: {==}
 
 def L.chosen_handover_works(): {==}
+
+def L.unchanged_register_is_comparable(): {==}
+def L.smaller_register_cannot_reuse_version(): {==}
+def L.equal_headcounts_can_hide_a_replacement(): {==}
+def L.changed_register_starts_a_new_series(): {==}
+def L.old_version_cannot_restart_a_series(): {==}

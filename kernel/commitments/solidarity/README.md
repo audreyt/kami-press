@@ -23,6 +23,18 @@ two listing flags in that order, then two replies in either order.
   checks the contribution, not whether a weekly list is complete. It does
   not decide anyone’s eligibility for aid.
 
+### Can two rounds be compared?
+
+`series` takes two independently registered, nonempty rosters. Use positive
+version numbers and the complete lists of stable group IDs in the same
+canonical order, without duplicates. The old version and exactly the old
+members permit a comparison; this says nothing about whether support rose.
+Dropping renters, or replacing them with a different group while keeping the
+headcount, invalidates a return under that version. Registering the change
+under a later version starts a new series, not a gain in the old one. A
+missing or backwards version is invalid. Check who agreed the rosters and
+whether the same IDs still denote the same groups; the rule cannot do that.
+
 ## Try the flood assistant
 
 In `cases.json`, `flood(rentersListed, fromRenters, version)` fixes the
