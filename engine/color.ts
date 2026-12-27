@@ -111,7 +111,7 @@ export function extractColorTriples(html: string): Set<string> {
   return out;
 }
 
-function accentHexOf(html: string): string | null {
+export function accentHexOf(html: string): string | null {
   const tokens = extractCssTokens(html);
   const rgb = tokens["accent"] ? parseColorToken(tokens["accent"]) : null;
   return rgb ? rgbToHex(rgb) : null;

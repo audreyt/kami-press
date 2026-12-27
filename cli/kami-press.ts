@@ -2,6 +2,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
+import { BROWSER_QA_VIEWPORTS, resolveChrome, runBrowserQa } from "../engine/browser_qa";
+import { accentHexOf } from "../engine/color";
 import { deskCheck } from "../engine/desk_check";
 import { verifyIssue } from "../engine/gates";
 import type { DeliveryProof, EvidenceBundle, IssueStructure } from "../engine/types";
@@ -30,6 +32,7 @@ function usage(exitCode = 2): never {
       "  desk <home> --run <id> [--evidence <file>]",
       "  compose <home> --run <id> [--copy <file>] [--structure <file>]",
       "  verify <home> <html-file> [--run <id>] [--evidence <file>] [--preflight] [--json]",
+      "  browser-qa <home> <html-file> [--chrome <path>] [--jobs <1-5>] [--timeout <seconds>] [--json]",
       "  stage <home> <html-file> --target YYYY-MM-DD --issue <N> [--evidence <file>] [--run <id>]",
       "  confirm-send <home> --staged <file> --i-am-the-keeper --confirm SEND-ISSUE-<N>",
       "  record-delivery <home> --issue <N> --target YYYY-MM-DD --sha256 <hex> [--send-receipt <id>] [--platform-record <id>] [--endpoint-confirm <id>] [--evidence <file>]",
@@ -54,7 +57,7 @@ function requireArg(args: readonly string[], flag: string): string {
   return val;
 }
 
-function main(): number {
+async function main(): Promise<number> {
   const argv = process.argv.slice(2);
   const cmd = argv[0];
   if (!cmd || cmd === "--help" || cmd === "-h") usage(0);
@@ -210,6 +213,54 @@ function main(): number {
       return report.mayShip ? 0 : 1;
     }
 
+    case "browser-qa": {
+      const home = rest[0];
+      const htmlPath = rest[1];
+      if (!home || !htmlPath || !existsSync(htmlPath)) {
+        console.error("browser-qa requires <home> and an existing <html-file>");
+        return 2;
+      }
+      const jobs = Number(argValue(rest, "--jobs") ?? 2);
+      if (!Number.isInteger(jobs) || jobs < 1 || jobs > BROWSER_QA_VIEWPORTS.length) {
+        console.error(`Invalid --jobs (1-${BROWSER_QA_VIEWPORTS.length})`);
+        return 2;
+      }
+      const timeoutSeconds = Number(argValue(rest, "--timeout") ?? 60);
+      if (!Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0 || timeoutSeconds > 3600) {
+        console.error("Invalid --timeout seconds (above 0, at most 3600)");
+        return 2;
+      }
+      const homeRoot = resolve(home);
+      const config = loadPressConfig(homeRoot);
+      const priorAccents = loadPriorArchiveHtmls(homeRoot)
+        .slice(-config.design.reuse_after_issues)
+        .map(accentHexOf)
+        .filter((hex): hex is string => hex !== null);
+      const report = await runBrowserQa({
+        htmlPath,
+        config,
+        priorAccents,
+        chromePath: resolveChrome(argValue(rest, "--chrome")),
+        jobs,
+        timeoutMs: timeoutSeconds * 1000,
+      });
+
+      if (rest.includes("--json")) {
+        console.log(JSON.stringify(report, null, 2));
+      } else {
+        for (const { viewport, passed, problems, evidence } of report.viewports) {
+          const detail = passed
+            ? `gate PASS, ${evidence!.settled.images.length} image(s) decoded, ${evidence!.settled.fonts.length} font face(s) settled`
+            : problems.join("; ");
+          console.log(`${passed ? "PASS" : "FAIL"}  ${viewport.width}x${viewport.height} — ${detail}`);
+        }
+        const passedCount = report.viewports.filter((verdict) => verdict.passed).length;
+        const browser = report.viewports.find((verdict) => verdict.evidence)?.evidence?.browser ?? "no browser answered";
+        console.log(`\nbrowser-qa=${report.passed ? "PASS" : "FAIL"} ${passedCount}/${report.viewports.length} viewports (${browser})`);
+      }
+      return report.passed ? 0 : 1;
+    }
+
     case "stage": {
       const home = rest[0];
       const htmlPath = rest[1];
@@ -304,7 +355,7 @@ function main(): number {
 }
 
 try {
-  process.exit(main());
+  process.exit(await main());
 } catch (error: unknown) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exit(1);
