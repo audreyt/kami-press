@@ -42,7 +42,7 @@ a fresh issue. Even with no events, the first brief then has locks `[0]`
 instead of `[]`. The verifier must refute **`empty_night_empty_brief`** by
 name. A parse error or an unsuccessful proof search does not count.
 
-With the local b2r 0.5.0 toolchain and its pinned Bend and AnTT installations,
+With the local b2r 0.6.0 toolchain and its pinned Bend and AnTT installations,
 run both commands from this directory. Use a fresh temporary output path.
 
 ```sh
@@ -50,7 +50,7 @@ work=$(mktemp -d)
 b2r --structural --read-back --require-core --laws-module \
   --kernel kernel.bend --laws LAWS.bend --proof PROOF.bend \
   --crate-name standing_word --out "$work/readback"
-b2r verify kernel.bend --proof antt --require-core \
+b2r verify kernel.bend --proof antt --require-core --release \
   --crate-name standing_word --mutations mutants --clients clients
 ```
 

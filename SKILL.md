@@ -6,7 +6,7 @@ description: Portable, zero-PII community and family periodical press powered by
 
 # kami-press: Portable Periodical Press for Known Circles
 
-To audit the rules, run `bun run proof:b2r` with b2r 0.5.0 and its pinned AnTT installation.
+To audit the rules, run `bun run proof:b2r` with b2r 0.6.0 and its pinned AnTT installation.
 The [two receipts](docs/opt-in-checks.md) cover decisions on supplied inputs. Never treat them as consent, proof of a story, permission to send, or evidence of delivery.
 
 > Motto rule: keep one fixed editorial motto verbatim in both header and footer. Let layout structure stay calm while content, seasonal note, and a single issue accent colour turn cleanly each edition.

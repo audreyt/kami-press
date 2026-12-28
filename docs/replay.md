@@ -43,12 +43,12 @@ theorem. See `examples/commitments/README.md`.
 
 ## Replay a rule · 重跑規則
 
-Use a trusted installation of **bend2rattle 0.5.0** (`b2r`), Bun 1.4.4,
+Use a trusted installation of **bend2rattle 0.6.0** (`b2r`), Bun 1.4.4,
 Git, Clang and Rust with the `wasm32-unknown-unknown` target. The setup
 commands fetch the pinned dependencies if absent. They need a network on
 first use. Subsequent checks use local tools. Review the source before running.
 
-先備妥可信任的 b2r 0.5.0、Bun、Git、Clang 和 Rust，含上述 Wasm 目標。
+先備妥可信任的 b2r 0.6.0、Bun、Git、Clang 和 Rust，含上述 Wasm 目標。
 首次安裝可能連網下載相依工具。請先檢查程式碼，再執行。
 
 ```sh

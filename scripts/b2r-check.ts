@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+// not Bend: existing build shell for the pinned compiler and b2r.
 /** Opt-in second opinion. Bend proof:check and the AnTT receipt cover different claims. */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -191,7 +192,7 @@ async function checkKernel(b2r: string, scratch: string, source: (typeof KERNELS
     names: [...text.matchAll(/^law\s+(\w+):/gmu)].map(m => m[1]),
     bendLock: digest(readFileSync(join(ROOT, "bend-compiler.lock.json"))),
   };
-  const args = ["verify", source.kernel, "--laws", support.laws, "--proof", "antt", "--require-core",
+  const args = ["verify", source.kernel, "--laws", support.laws, "--proof", "antt", "--require-core", "--release",
     "--crate-name", support.crate, "--mutations", mutants];
   if (support.clients) args.push("--clients", support.clients);
   const result = await run(b2r, args, src);

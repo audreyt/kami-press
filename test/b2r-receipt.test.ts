@@ -1,3 +1,4 @@
+// not Bend: wire compatibility test for the existing Bun receipt reader.
 import { expect, test } from "bun:test";
 import { checkReceipt, type ExpectedInputs } from "../scripts/b2r-receipt";
 
@@ -9,7 +10,7 @@ const expected: ExpectedInputs = {
 };
 function receipt() {
   return {
-    format: "b2r-assurance-v1", status: "passed", version: "0.5.0",
+    format: "b2r-assurance-v1", status: "passed", version: "0.6.0",
     locks: { bend: "bend", antt: "2832934509e015345ae8c21aa5ea875a745a9de821c8239d8ce543def8666a55" },
     translation: {
       crateName: "sample", bendInputs: { "kernel.bend": "kernel", "LAWS.bend": "laws" },
@@ -39,6 +40,7 @@ test("only a fresh successful run can certify both laws", () => {
   expect(grade({ status: "passed" })).toBe("FAIL");
 });
 const corruptions: Record<string, (r: ReturnType<typeof receipt>) => void> = {
+  "previous verifier": r => { r.version = "0.5.0"; },
   "another compiler": r => { r.locks.bend = "other"; },
   "an altered law file": r => { r.translation.bendInputs["LAWS.bend"] = "other"; },
   "another kernel": r => { r.translation.sourceInputs.kernel.sha256 = "other"; },

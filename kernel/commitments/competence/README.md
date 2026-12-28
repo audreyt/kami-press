@@ -36,7 +36,7 @@ only the nine files on hand would give **9/9**. The result here is **9/10**,
 so the assistant stays in canary even if the report carries a signature.
 
 Run `bend PROOF.bend` for the source proofs. For the independent check, run
-`b2r verify kernel.bend --proof antt --require-core --crate-name competence --mutations mutants --clients clients`.
+`b2r verify kernel.bend --proof antt --require-core --release --crate-name competence --mutations mutants --clients clients`.
 The client binds `missing_trace_consumes_one_slot` at its original signature:
 the rest of the sample can have any length and any findings.
 

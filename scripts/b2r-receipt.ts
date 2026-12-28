@@ -1,7 +1,8 @@
+// not Bend: existing build-time reader of b2r wire receipts, not a press decision.
 /** Accept only evidence for the frozen kit sources, never a count alone. */
 import { dirname, join, relative } from "node:path";
 
-export const B2R_VERSION = "0.5.0";
+export const B2R_VERSION = "0.6.0";
 const ANTT_LOCK = "2832934509e015345ae8c21aa5ea875a745a9de821c8239d8ce543def8666a55";
 export interface ExpectedInputs {
   readonly kernel: string;

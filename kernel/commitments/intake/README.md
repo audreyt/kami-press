@@ -67,7 +67,7 @@ gets printed or delivered. The proofs apply to the definitions here.
 
 ## Reproduce from this directory
 
-Use the locally provisioned `b2r` 0.5.0 with its pinned Bend and AnTT tools.
+Use the locally provisioned `b2r` 0.6.0 with its pinned Bend and AnTT tools.
 Choose a fresh temporary output location outside the checkout.
 
 ```sh
@@ -76,7 +76,7 @@ out=$(mktemp -d)
 b2r --structural --read-back --require-core --laws-module \
   --kernel kernel.bend --laws LAWS.bend --proof PROOF.bend \
   --crate-name intake --out "$out/crate"
-b2r verify kernel.bend --proof antt --require-core --crate-name intake \
+b2r verify kernel.bend --proof antt --require-core --release --crate-name intake \
   --mutations mutants
 ```
 

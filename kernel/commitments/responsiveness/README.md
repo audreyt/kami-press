@@ -63,9 +63,9 @@ and [deliberate rule changes](mutants/mutations.json) check the model.
 They measure neither service delivery nor trust in a community.
 
 For the independent check, include the [induction proof](clients/repair.antt)
-for every positive incident number. From this directory with b2r 0.5.0:
+for every positive incident number. From this directory with b2r 0.6.0:
 
 ```sh
-b2r verify kernel.bend --proof antt --require-core --crate-name responsiveness \
+b2r verify kernel.bend --proof antt --require-core --release --crate-name responsiveness \
   --mutations mutants --clients clients
 ```

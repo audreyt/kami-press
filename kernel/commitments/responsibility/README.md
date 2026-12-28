@@ -42,7 +42,7 @@ and the mistake of counting one unavailable resource unit as funded.
 
 ## Replay and limits
 
-With the pinned Bend compiler and an existing b2r 0.5.0 / AnTT installation,
+With the pinned Bend compiler and an existing b2r 0.6.0 / AnTT installation,
 run from this directory:
 
 ```sh
@@ -50,7 +50,7 @@ tmp=$(mktemp -d)
 b2r --structural --read-back --require-core --laws-module \
   --kernel kernel.bend --laws LAWS.bend --proof PROOF.bend \
   --crate-name responsibility --out "$tmp/crate"
-b2r verify kernel.bend --proof antt --require-core \
+b2r verify kernel.bend --proof antt --require-core --release \
   --crate-name responsibility --mutations mutants
 ```
 

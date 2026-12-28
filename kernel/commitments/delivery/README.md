@@ -65,14 +65,14 @@ recipients. Each names the closed law the changed rule must refute.
 
 ## Replay
 
-From this directory, with b2r 0.5.0 and its pinned tools already installed:
+From this directory, with b2r 0.6.0 and its pinned tools already installed:
 
 ```sh
 tmp=$(mktemp -d)
 b2r --structural --read-back --require-core --laws-module \
   --kernel kernel.bend --laws LAWS.bend --proof PROOF.bend \
   --crate-name delivery --out "$tmp/crate"
-b2r verify kernel.bend --proof antt --require-core \
+b2r verify kernel.bend --proof antt --require-core --release \
   --crate-name delivery --mutations mutants
 ```
 

@@ -1,3 +1,4 @@
+// not Bend: existing build shell for the reference suites.
 /** Rebuild the public reference models from frozen, explicitly enumerated sources.
  * A successful verify is not a Bend PROOF check: require both commands. */
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -111,7 +112,7 @@ async function verify(model: string) {
     }
     const translation = await command(work, ["--structural", "--read-back", "--require-core", "--laws-module",
       "--kernel", "kernel.bend", "--laws", "LAWS.bend", "--proof", "PROOF.bend", "--crate-name", model, "--out", "out"]);
-    const flags = ["verify", "kernel.bend", "--proof", "antt", "--require-core", "--crate-name", model,
+    const flags = ["verify", "kernel.bend", "--proof", "antt", "--require-core", "--release", "--crate-name", model,
       "--mutations", "mutants"];
     if (files.has("clients/clients.json")) flags.push("--clients", "clients");
     if (files.has("cases.json")) flags.push("--compare", "native,wasm,rust");

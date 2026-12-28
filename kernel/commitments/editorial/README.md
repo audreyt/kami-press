@@ -28,7 +28,7 @@ evidence that the volunteer replaced it.
 
 ## Replay and challenge
 
-From this directory, using the installed `b2r` 0.5.0 and its pinned Bend and
+From this directory, using the installed `b2r` 0.6.0 and its pinned Bend and
 AnTT tools, run:
 
 ```sh
@@ -36,7 +36,7 @@ scratch=$(mktemp -d)
 b2r --structural --read-back --require-core --laws-module \
   --kernel kernel.bend --laws LAWS.bend --proof PROOF.bend \
   --crate-name editorial --out "$scratch/crate"
-b2r verify kernel.bend --proof antt --require-core \
+b2r verify kernel.bend --proof antt --require-core --release \
   --crate-name editorial --mutations mutants
 ```
 

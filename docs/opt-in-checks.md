@@ -115,7 +115,7 @@ records of who could stop the process, what the editor changed and what arrived.
 
 ### Reproduce the result
 
-Install the kit's Bend pin (`bun run setup:bend`) and **b2r 0.5.0** with AnTT
+Install the kit's Bend pin (`bun run setup:bend`) and **b2r 0.6.0** with AnTT
 on macOS or Linux. Choose the executable with `--b2r <path>`, `KAMI_PRESS_B2R`
 or `PATH`, in that order. The check itself installs nothing. Run
 `bun scripts/b2r-check.ts --json` to include the full `b2r-assurance-v1`
@@ -132,7 +132,7 @@ a usage or version problem; a failed check exits 1. There is no partial pass.
    byte comparison. This is separate from `b2r verify`: its `sourceProof`
    field says `unproved-allowed` because it takes the law statements, not the
    Bend proof terms.
-2. On frozen sources `b2r verify --proof antt --require-core` checks the
+2. On frozen sources `b2r verify --proof antt --require-core --release` checks the
    translation and attempts every law afresh. The wrapper compares the Bend
    and AnTT lock digests, the actual source graph (including invented papers),
    law names, proof assignments and client hashes. No reader fallback, cached

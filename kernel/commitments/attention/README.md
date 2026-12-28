@@ -58,12 +58,12 @@ discharges them. The [mutation checks](mutants/mutations.json) deliberately
 credit documented dissent and reuse a superseded yes. Each must break its
 named flood law, not merely make the code fail to compile.
 
-From this directory, with b2r 0.5.0 and its pinned tools already installed:
+From this directory, with b2r 0.6.0 and its pinned tools already installed:
 
 ```sh
 b2r --structural --read-back --require-core --laws-module --kernel kernel.bend \
   --laws LAWS.bend --proof PROOF.bend --crate-name attention --out "$(mktemp -d)/crate"
-b2r verify kernel.bend --proof antt --require-core --crate-name attention \
+b2r verify kernel.bend --proof antt --require-core --release --crate-name attention \
   --mutations mutants --compare native,wasm,rust
 ```
 

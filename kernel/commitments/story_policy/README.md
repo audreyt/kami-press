@@ -62,7 +62,7 @@ results. Neither a match nor a `merge` decision proves delivery.
 
 ## Check locally
 
-With the pinned toolchain and b2r 0.5.0 installed, run here with `OUT`
+With the pinned toolchain and b2r 0.6.0 installed, run here with `OUT`
 set to a fresh destination in a private temporary directory:
 
 ```sh
@@ -70,7 +70,7 @@ bend PROOF.bend
 b2r --structural --read-back --require-core --laws-module \
   --kernel kernel.bend --laws LAWS.bend --proof PROOF.bend \
   --crate-name story_policy --out "$OUT"
-b2r verify kernel.bend --proof antt --require-core \
+b2r verify kernel.bend --proof antt --require-core --release \
   --crate-name story_policy --mutations mutants
 ```
 
