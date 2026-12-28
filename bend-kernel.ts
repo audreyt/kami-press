@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+// not Bend: build shell around the pinned compiler's JavaScript loader.
 /** Build-time only: prove each kernel, then emit or verify its executable JS.
  * --setup fetches checksum-pinned compiler sources once. All other modes are
  * offline and use those exact sources, never the self-updating `bend` launcher.
@@ -59,6 +60,13 @@ export const KERNELS: KernelSource[] = [
     inputs: ["LAWS.bend", "PROOF.bend", "kernel.bend", "papers.bend"].map((file) => `kernel/desk-check/${file}`),
   },
 ];
+// The original two-receipt API stays a pair. proof:edition also runs an execution harness.
+const EDITION: KernelSource = {
+  kernel: "kernel/edition/kernel.bend",
+  generated: "kernel/edition/kernel.generated.mjs",
+  proof: "kernel/edition/PROOF.bend",
+  inputs: ["LAWS.bend", "PROOF.bend", "kernel.bend"].map(file => `kernel/edition/${file}`),
+};
 const LOCK_BYTES = readFileSync(join(ROOT, "bend-compiler.lock.json"));
 const LOCK: CompilerLock = JSON.parse(LOCK_BYTES.toString());
 export const digest = (bytes: string | Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
@@ -134,8 +142,8 @@ async function generate(source: KernelSource, write: boolean): Promise<void> {
       for (const line of bytes.toString().split("\n")) {
         if (!/^\s*import\b/.test(line)) continue;
         if (/^import Base\s*(?:#.*)?$/.test(line)) continue;
-        const local = /^import (\.\/\S+\.bend) as [A-Za-z_]\w*\s*(?:#.*)?$/.exec(line);
-        if (!local || !source.inputs.some((input) => resolve(scratch, input) === resolve(scratch, dirname(file), local[1]!))) {
+        const local = /^import (\.\/\S+\.bend) as [A-Za-z_]\w*\s*(?:#.*)?$/.exec(line)?.[1];
+        if (!local || !source.inputs.some((input) => resolve(scratch, input) === resolve(scratch, dirname(file), local))) {
           throw new Error(`Nonlocal or foreign Bend import in ${file}: ${line}`);
         }
       }
@@ -201,13 +209,14 @@ async function generate(source: KernelSource, write: boolean): Promise<void> {
 async function main(): Promise<void> {
   validate_lock();
   const args = process.argv.slice(2);
-  if (args.length !== 1 || !["--setup", "--write", "--check"].includes(args[0]!)) {
+  const mode = args[0];
+  if (args.length !== 1 || !mode || !["--setup", "--write", "--check"].includes(mode)) {
     throw new Error("usage: bun bend-kernel.ts --setup | --write | --check");
   }
-  if (args[0] === "--setup") await setup();
+  if (mode === "--setup") await setup();
   else {
     verify_compiler(CACHE);
-    for (const source of KERNELS) await generate(source, args[0] === "--write");
+    for (const source of [...KERNELS, EDITION]) await generate(source, mode === "--write");
   }
 }
 

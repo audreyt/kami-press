@@ -1,0 +1,14 @@
+{
+    "$":"Edition","day":40,"evidenceDay":40,"writer":4,"topic":{"$":"Copy","local":4,"english":0},
+    "stories":{"$":"Con","head":{
+      "$":"Story","id":3,"permitted":true,"weight":69,"clocks":0,
+      "title":{"$":"Copy","local":7,"english":0},
+      "primary":{"$":"Source","page":12,"url":8,"label":3,"day":30,"success":true,"body":42},
+      "claims":{"$":"Con","head":{
+        "$":"Line","text":{"$":"Copy","local":14,"english":0},
+        "check":{"$":"Check","page":12,"passages":1,"question":{"$":"Confirm"},
+          "first":{"$":"Mark","actor":4,"reversed":false,"value":1,"confidence":87},
+          "second":{"$":"Mark","actor":4,"reversed":true,"value":0,"confidence":83}}
+      },"tail":{"$":"Nil"}},"notebook":{"$":"NoBook"}
+    },"tail":{"$":"Nil"}}
+}

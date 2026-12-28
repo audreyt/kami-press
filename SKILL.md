@@ -1,6 +1,6 @@
 ---
 name: kami-press
-version: 0.5.0
+version: 0.6.0
 description: Portable, zero-PII community and family periodical press powered by a formally verified Bend shipping kernel. Works across zero-code chat assistants (Muse, Grok Bot, ChatGPT/Claude Projects), coding/agent CLIs (OpenClaw, Hermes Agent, OpenCode, Pi), and autonomous servers. Use when a bounded circle wants a shared single-sheet periodical; for personalised per-recipient letters with an individual aside, use kami-paper.
 ---
 

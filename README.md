@@ -1,5 +1,14 @@
 # kami-press
 
+**One desk, no built-in profiles · 同一套編務，不預設刊物規則。**
+[Try the imported edition gate](docs/edition.md) with a bilingual news
+sheet or a small bulletin. The examples are invented, not defaults.
+Both use the same Bend decisions, whether
+hand-set or automatic. `Ship` selects a candidate. It sends nothing.
+[試跑兩份虛構報紙](docs/edition.zh-TW.md)：雙語日報和單語小報都能用。
+例子的設定值不供實際出刊使用。同一份稿，手排與自動排版的查核相同。
+`Ship` 只表示有候選稿，還沒送出。
+
 **Check a promise · 查查這項承諾.** [Run two fictional cases](docs/replay.md)
 without personal data. [Inspect the formal models](kernel/commitments/) and
 [the fixed-sample arithmetic](docs/execution-math.md). The local press now
@@ -36,6 +45,7 @@ For *personalised per-recipient relational letters* (identical shared layers plu
 - `prompts/` — Tier 0 standing instructions (`chat-project.en.md`, `chat-project.zh-TW.md`).
 - `schemas/` & `templates/` — Draft 2020-12 schemas (`press`, `evidence`, `delivery`, `structure`, `copy`) and zero-JS HTML starter.
 - `kernel/` + `LAWS.bend` + `PROOF.bend` + `bend-kernel.ts` — Bend-proved shipping decision state machine, the endoskeletal desk seating rules, and offline byte-identity compiler gate.
+- `kernel/edition/` — profiles, imported editions, two readings, page receipts and the outbound journal. Separate from the original two-receipt API.
 - `kernel/desk-check/` + `engine/desk_check.ts` — the desk check: its laws, its proofs, invented papers, and the reader that takes facts from a finished page.
 - `engine/` — zero-dependency TypeScript engine (`types.ts`, `sqlite_snapshot.ts`, `cap_alerts.ts`, `color.ts`, `media.ts`, `html_utils.ts`, `provenance.ts`, `structure.ts`, `gates.ts`, `browser_qa.ts`, `workspace.ts`).
 - `cli/kami-press.ts` — local CLI entrypoint (`bun cli/kami-press.ts`).
@@ -75,6 +85,7 @@ bun cli/kami-press.ts browser-qa examples/elm-street-gazette examples/elm-street
 # With b2r 0.6.0 after `b2r setup && b2r setup --antt`:
 # Bend proofs + JS freshness, core read-back, 236 AnTT laws and two refuted mutations.
 bun run proof:b2r
+bun run proof:edition           # imported edition, separate receipt, requires Clang and Rust/Wasm
 bun scripts/b2r-check.ts --json  # include the two full assurance receipts
 bun examples/commitments/run.ts  # two fictional histories, including counterfactuals
 bun run proof:commitments        # all reference kernels; also accepts individual model names
@@ -86,4 +97,4 @@ bun run proof:mathlib /path/to/bend2rattle /path/to/rattle/antt/mathlib
 
 ## Licensing
 
-All files in this repository are dedicated to the public domain under **CC0-1.0** (`LICENSE`), **except** `kernel/press_kernel.generated.mjs` and `kernel/desk-check/kernel.generated.mjs`, which embed the Bend runtime and carry the **Apache-2.0** license block in their headers.
+All files in this repository are dedicated to the public domain under **CC0-1.0** (`LICENSE`), **except** `kernel/press_kernel.generated.mjs`, `kernel/desk-check/kernel.generated.mjs` and `kernel/edition/kernel.generated.mjs`, which embed the Bend runtime and carry the **Apache-2.0** license block in their headers.

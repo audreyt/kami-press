@@ -1,5 +1,9 @@
 // not Bend: wire compatibility test for the existing Bun receipt reader.
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { digest } from "../bend-kernel";
+import { checkEdition } from "../scripts/edition-check";
 import { checkReceipt, type ExpectedInputs } from "../scripts/b2r-receipt";
 
 // A small wire fixture for the fields consumed by the kit. The opt-in run exercises real proofs.
@@ -63,3 +67,56 @@ for (const [fault, corrupt] of Object.entries(corruptions)) {
     expect(grade(value)).toBe("FAIL");
   });
 }
+
+// The execution harness has its own source graph. Equal counts alone
+// cannot authenticate different input bytes.
+function editionReceipt() {
+  const rules = "law hold:\nlaw keep:\n";
+  const kernel = "a b";
+  const probe = "probe";
+  const cases = '[{"fn":"ok","args":[0],"expected":true}]';
+  const plan = JSON.stringify({ mutations: [
+    {name:"first",find:"a",replace:"z",expect:{law:"hold"}},
+    {name:"second",find:"b",replace:"y",expect:{law:"keep"}},
+  ] });
+  const files = new Map([["kernel.bend",kernel],["LAWS.bend",rules],["probe.bend",probe],
+    ["cases.json",cases],["mutants/mutations.json",plan]]);
+  const raw = receipt();
+  const k = digest(kernel);
+  const l = digest(rules);
+  const p = digest(probe);
+  const evidence = {
+    ...raw,
+    locks:{...raw.locks,bend:digest(readFileSync(join(import.meta.dir,"../bend-compiler.lock.json")))},
+    translation:{crateName:"edition",bendInputs:{"kernel.bend":k,"LAWS.bend":l},
+      sourceInputs:{kernel:{sha256:k},laws:{sha256:l}}},
+    comparison:{
+      casesSha256:digest(cases),
+      harness:{path:"probe.bend",sha256:p,kernelSha256:k,bendInputs:{"kernel.bend":k,"probe.bend":p}},
+      results:[{fn:"ok",args:[0],expected:true,native:true,wasm:true,rust:true}],
+    },
+    mutations:{
+      planSha256:digest(plan),
+      results:[
+        {...raw.mutations.results[0],name:"first",kernelSha256:digest("z b")},
+        {...raw.mutations.results[0],name:"second",kernelSha256:digest("a y"),
+          target:{kind:"law",law:"keep"},refuted:[{name:"keep",status:"refuted",declName:"law-keep"}]},
+      ],
+    },
+  };
+  return {files,evidence};
+}
+
+test("edition keeps harness and core graphs separate and checks each changed program", () => {
+  const {files,evidence} = editionReceipt();
+  expect(checkEdition(files,evidence).targets).toEqual(["hold","keep"]);
+  const other = structuredClone(evidence);
+  other.comparison.harness.bendInputs["probe.bend"] = digest("replacement");
+  expect(() => checkEdition(files,other)).toThrow("Wrong execution harness");
+  const altered = structuredClone(evidence);
+  altered.mutations.results[1].kernelSha256 = digest("unrelated");
+  expect(() => checkEdition(files,altered)).toThrow("Wrong mutant 2");
+  const mismatch = structuredClone(evidence);
+  mismatch.comparison.results[0].rust = false;
+  expect(() => checkEdition(files,mismatch)).toThrow("Mismatch on case 1");
+});
