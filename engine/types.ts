@@ -1,3 +1,4 @@
+// not Bend: TypeScript interface declarations for press configuration, evidence bundles, and gate contracts.
 export type ConsentTier =
   | "auto-with-notice"
   | "preview-required"
@@ -140,6 +141,7 @@ export interface EvidenceAlert {
   validto: string;
   overview: string;
   source_url?: string;
+  areas?: string[];
   severity_tiers: string[];
 }
 

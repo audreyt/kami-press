@@ -1,3 +1,5 @@
+// not Bend: CAP 1.2 XML parsing, HTTP feed fetching, and localized sentence formatting; alert admission, regional filtering, and outside-area disclaimer decisions live in engine/cap-area/kernel.bend.
+import CapAreaKernel from "./cap-area/kernel.mjs";
 import { decodeEntities } from "./html_utils";
 import type { CapFeedConfig, EvidenceAlert } from "./types";
 
@@ -48,8 +50,8 @@ export function parseCapWarning(
   options?: { skewMs?: number; sourceUrl?: string },
 ): EvidenceAlert | null {
   const skewMs = options?.skewMs ?? DEFAULT_SKEW_MS;
-  if (xmlTagText(xml, "status") !== "Actual") return null;
-  if (xmlTagText(xml, "msgType").toLowerCase() === "cancel") return null;
+  const isActual = xmlTagText(xml, "status") === "Actual";
+  const isCancel = xmlTagText(xml, "msgType").toLowerCase() === "cancel";
 
   const infoMatch = /<info\b[^>]*>([\s\S]*?)<\/info>/iu.exec(xml);
   if (!infoMatch) return null;
@@ -60,23 +62,26 @@ export function parseCapWarning(
   const effectiveMs = Date.parse(effectiveRaw);
   const expiresMs = Date.parse(expiresRaw);
 
-  if (!Number.isFinite(effectiveMs) || effectiveMs > cutoff.getTime() + skewMs) return null;
-  if (Number.isFinite(expiresMs) && expiresMs <= cutoff.getTime()) return null;
+  const validWindow =
+    Number.isFinite(effectiveMs) &&
+    effectiveMs <= cutoff.getTime() + skewMs &&
+    (!Number.isFinite(expiresMs) || expiresMs > cutoff.getTime());
 
   const overview = xmlTagText(info, "description").trim();
-  if (overview === "") return null;
+  const title = capAlertTitle(info);
 
-  const areas = [...info.matchAll(/<areaDesc\b[^>]*>([\s\S]*?)<\/areaDesc>/giu)]
-    .map((m) => decodeEntities(m[1]!).trim())
-    .join(" ");
-
-  if (feed.regional && feed.home_area_pattern) {
-    const areaRe = new RegExp(feed.home_area_pattern, "u");
-    if (!areaRe.test(`${overview} ${areas}`)) return null;
+  if (!CapAreaKernel.alert_status_accept(isActual, isCancel, validWindow, overview !== "" && title !== "")) {
+    return null;
   }
 
-  const title = capAlertTitle(info);
-  if (title === "") return null;
+  const areaList = [...info.matchAll(/<areaDesc\b[^>]*>([\s\S]*?)<\/areaDesc>/giu)]
+    .map((m) => decodeEntities(m[1]!).trim())
+    .filter((s) => s.length > 0);
+  const areas = areaList.join(" ");
+
+  const hasPattern = typeof feed.home_area_pattern === "string" && feed.home_area_pattern.length > 0;
+  const patternMatched = hasPattern ? new RegExp(feed.home_area_pattern!, "u").test(`${overview} ${areas}`) : false;
+  if (!CapAreaKernel.regional_accept(feed.regional, hasPattern, patternMatched)) return null;
 
   const issued = new Date(effectiveMs).toISOString();
   const validto = Number.isFinite(expiresMs) ? new Date(expiresMs).toISOString() : "";
@@ -89,6 +94,7 @@ export function parseCapWarning(
     validto,
     overview,
     severity_tiers,
+    ...(areaList.length > 0 ? { areas: areaList } : {}),
     ...(options?.sourceUrl !== undefined ? { source_url: options.sourceUrl } : {}),
   };
 }
@@ -182,23 +188,28 @@ export function formatAlertSentence(
 ): string {
   const isZh = (options?.language ?? "en").toLowerCase().startsWith("zh");
   const home = options?.homeLabel;
+  const hasHome = typeof home === "string" && home.length > 0;
+  const inOverview = hasHome && alert.overview.includes(home);
+  const hasAreas = Array.isArray(alert.areas) && alert.areas.length > 0;
+  const inAreas = hasHome && hasAreas && alert.areas!.some((area) => area.includes(home));
   const elevated = hasElevatedAlertTier(alert.overview, alert.severity_tiers);
+  const suffix = CapAreaKernel.area_suffix(hasHome, inOverview, hasAreas, inAreas, elevated);
 
   if (isZh) {
     let sentence = `${alert.title}：「${alert.overview}」`;
-    if (home && !alert.overview.includes(home)) {
-      sentence += elevated
-        ? `，${home}不在這次燈號名單內。`
-        : `，${home}不在這次黃色燈號名單內。`;
+    if (suffix.$ === "AsOutsideElevated") {
+      sentence += `，${home}不在這次燈號名單內。`;
+    } else if (suffix.$ === "AsOutsideAdvisory") {
+      sentence += `，${home}不在這次黃色燈號名單內。`;
     }
     return sentence;
   }
 
   let sentence = `${alert.title}: "${alert.overview}"`;
-  if (home && !alert.overview.includes(home)) {
-    sentence += elevated
-      ? ` (${home} is outside the listed alert areas.)`
-      : ` (${home} is outside this advisory area.)`;
+  if (suffix.$ === "AsOutsideElevated") {
+    sentence += ` (${home} is outside the listed alert areas.)`;
+  } else if (suffix.$ === "AsOutsideAdvisory") {
+    sentence += ` (${home} is outside this advisory area.)`;
   }
   return sentence;
 }

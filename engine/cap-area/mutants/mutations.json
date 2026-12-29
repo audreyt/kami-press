@@ -1,0 +1,95 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [
+    {
+      "name": "missing home label still marks outside",
+      "find": "match has_home:\n    case False{}: AsNone{}",
+      "replace": "match has_home:\n    case False{}: AsOutsideAdvisory{}",
+      "expect": {"law": "no_home_never_adds_suffix"}
+    },
+    {
+      "name": "overview mention still marks outside",
+      "find": "match in_overview:\n        case True{}: AsNone{}",
+      "replace": "match in_overview:\n        case True{}: AsOutsideAdvisory{}",
+      "expect": {"law": "overview_mention_never_marks_outside"}
+    },
+    {
+      "name": "unknown areas infer outside (old bug)",
+      "find": "match has_areas:\n            case False{}: AsNone{}",
+      "replace": "match has_areas:\n            case False{}: AsOutsideAdvisory{}",
+      "expect": {"law": "unknown_areas_never_infer_outside"}
+    },
+    {
+      "name": "matched areaDesc still marks outside (old bug)",
+      "find": "match in_areas:\n                case True{}: AsNone{}",
+      "replace": "match in_areas:\n                case True{}: AsOutsideAdvisory{}",
+      "expect": {"law": "structured_area_match_never_marks_outside"}
+    },
+    {
+      "name": "explicit exclusion advisory dropped",
+      "find": "case False{}: AsOutsideAdvisory{}",
+      "replace": "case False{}: AsNone{}",
+      "expect": {"law": "explicit_exclusion_advisory_marked"}
+    },
+    {
+      "name": "explicit exclusion elevated downgraded to advisory",
+      "find": "case True{}: AsOutsideElevated{}",
+      "replace": "case True{}: AsOutsideAdvisory{}",
+      "expect": {"law": "explicit_exclusion_elevated_marked"}
+    },
+    {
+      "name": "non-regional feed rejected",
+      "find": "def regional_accept(regional: Bool, has_pattern: Bool, pattern_matched: Bool) -> Bool:\n  match regional:\n    case False{}: True{}",
+      "replace": "def regional_accept(regional: Bool, has_pattern: Bool, pattern_matched: Bool) -> Bool:\n  match regional:\n    case False{}: False{}",
+      "expect": {"law": "non_regional_feed_always_accepted"}
+    },
+    {
+      "name": "regional without pattern rejected",
+      "find": "match has_pattern:\n        case False{}: True{}",
+      "replace": "match has_pattern:\n        case False{}: False{}",
+      "expect": {"law": "regional_without_pattern_accepted"}
+    },
+    {
+      "name": "regional unmatched pattern accepted",
+      "find": "case True{}: pattern_matched",
+      "replace": "case True{}: True{}",
+      "expect": {"law": "regional_unmatched_pattern_rejected"}
+    },
+    {
+      "name": "regional matched pattern rejected",
+      "find": "case True{}: pattern_matched",
+      "replace": "case True{}: False{}",
+      "expect": {"law": "regional_matching_pattern_accepted"}
+    },
+    {
+      "name": "non-actual alert accepted",
+      "find": "def alert_status_accept(is_actual: Bool, is_cancel: Bool, valid_window: Bool, has_body: Bool) -> Bool:\n  match is_actual:\n    case False{}: False{}",
+      "replace": "def alert_status_accept(is_actual: Bool, is_cancel: Bool, valid_window: Bool, has_body: Bool) -> Bool:\n  match is_actual:\n    case False{}: True{}",
+      "expect": {"law": "non_actual_alert_rejected"}
+    },
+    {
+      "name": "cancelled alert accepted",
+      "find": "match is_cancel:\n        case True{}: False{}",
+      "replace": "match is_cancel:\n        case True{}: True{}",
+      "expect": {"law": "cancelled_alert_rejected"}
+    },
+    {
+      "name": "invalid window alert accepted",
+      "find": "match valid_window:\n            case False{}: False{}",
+      "replace": "match valid_window:\n            case False{}: True{}",
+      "expect": {"law": "invalid_window_alert_rejected"}
+    },
+    {
+      "name": "empty body alert accepted",
+      "find": "case True{}: has_body",
+      "replace": "case True{}: True{}",
+      "expect": {"law": "empty_body_alert_rejected"}
+    },
+    {
+      "name": "valid active alert rejected",
+      "find": "case True{}: has_body",
+      "replace": "case True{}: False{}",
+      "expect": {"law": "valid_active_alert_accepted"}
+    }
+  ]
+}
