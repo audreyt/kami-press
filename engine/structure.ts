@@ -36,6 +36,8 @@ import type {
   StructureSectionSeat,
   VerbatimCopy,
 } from "./types";
+// not Bend: binds frozen evidence to HTML layout and sha256 digests; seat, calendar, and duplicate-source decisions live in Bend kernels.
+import SourceUniqueness from "./source-uniqueness/kernel.mjs";
 
 const PACKAGE_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 export class StructureError extends Error {}
@@ -90,6 +92,19 @@ function formatWhen(date: Date, zh: boolean, masthead: Date): string {
  */
 export function buildStructure(config: PressConfig, evidence: EvidenceBundle): IssueStructure {
   void config;
+  const seenSources = new Set<string>();
+  let duplicateSourceId: string | null = null;
+  for (const item of evidence.items) {
+    const reg = SourceUniqueness.register_source_step(seenSources.has(item.source_id), duplicateSourceId !== null);
+    if (reg.$ === "RsDuplicate" && duplicateSourceId === null) {
+      duplicateSourceId = item.source_id;
+    }
+    seenSources.add(item.source_id);
+  }
+  const buildAction = SourceUniqueness.build_structure_action(duplicateSourceId !== null, evidence.items.length > 0);
+  if (!SourceUniqueness.may_assign_seats(buildAction)) {
+    throw new StructureError(`duplicate source_id in evidence: ${duplicateSourceId}`);
+  }
   const assignments: StructureAssignment[] = [];
   const held: HeldSource[] = [];
   const seats: Record<StructureSectionSeat, string[]> = {

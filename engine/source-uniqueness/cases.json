@@ -1,0 +1,18 @@
+[
+  {"fn": "probe_register", "args": [false, false], "expected": 0},
+  {"fn": "probe_register", "args": [true, false], "expected": 1},
+  {"fn": "probe_register", "args": [false, true], "expected": 1},
+  {"fn": "probe_register", "args": [true, true], "expected": 1},
+  {"fn": "probe_build", "args": [true, false], "expected": 0},
+  {"fn": "probe_build", "args": [true, true], "expected": 0},
+  {"fn": "probe_build", "args": [false, false], "expected": 1},
+  {"fn": "probe_build", "args": [false, true], "expected": 2},
+  {"fn": "probe_may_assign", "args": [true, false], "expected": false},
+  {"fn": "probe_may_assign", "args": [true, true], "expected": false},
+  {"fn": "probe_may_assign", "args": [false, false], "expected": true},
+  {"fn": "probe_may_assign", "args": [false, true], "expected": true},
+  {"fn": "probe_lead", "args": [true, true], "expected": 0},
+  {"fn": "probe_lead", "args": [true, false], "expected": 0},
+  {"fn": "probe_lead", "args": [false, true], "expected": 1},
+  {"fn": "probe_lead", "args": [false, false], "expected": 2}
+]

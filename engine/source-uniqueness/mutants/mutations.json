@@ -1,0 +1,65 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [
+    {
+      "name": "seen source_id treated as unique (old Map overwrite bug)",
+      "find": "match seen_before:\n    case True{}: RsDuplicate{}",
+      "replace": "match seen_before:\n    case True{}: RsUnique{}",
+      "expect": {"law": "seen_source_id_triggers_duplicate"}
+    },
+    {
+      "name": "prior duplicate cleared by later unique id",
+      "find": "match had_duplicate:\n        case True{}: RsDuplicate{}",
+      "replace": "match had_duplicate:\n        case True{}: RsUnique{}",
+      "expect": {"law": "prior_duplicate_stays_duplicate"}
+    },
+    {
+      "name": "clean unseen id flagged duplicate",
+      "find": "case False{}: RsUnique{}",
+      "replace": "case False{}: RsDuplicate{}",
+      "expect": {"law": "unseen_with_clean_history_is_unique"}
+    },
+    {
+      "name": "duplicate allowed to proceed assign (old bug)",
+      "find": "def build_structure_action(has_duplicate: Bool, has_items: Bool) -> BuildAction:\n  match has_duplicate:\n    case True{}: BaRejectDuplicate{}",
+      "replace": "def build_structure_action(has_duplicate: Bool, has_items: Bool) -> BuildAction:\n  match has_duplicate:\n    case True{}: BaProceedAssign{}",
+      "expect": {"law": "duplicate_source_always_rejects_build"}
+    },
+    {
+      "name": "may_assign_seats permits duplicate",
+      "find": "case BaRejectDuplicate{}: False{}",
+      "replace": "case BaRejectDuplicate{}: True{}",
+      "expect": {"law": "duplicate_source_never_permits_seat_assignment"}
+    },
+    {
+      "name": "clean empty bundle rejected",
+      "find": "case False{}: BaProceedEmpty{}",
+      "replace": "case False{}: BaRejectDuplicate{}",
+      "expect": {"law": "clean_empty_bundle_proceeds_empty"}
+    },
+    {
+      "name": "clean nonempty bundle rejected",
+      "find": "case True{}: BaProceedAssign{}",
+      "replace": "case True{}: BaRejectDuplicate{}",
+      "expect": {"law": "clean_nonempty_bundle_proceeds_to_assign"}
+    },
+    {
+      "name": "duplicate still claims lead",
+      "find": "def lead_seat_preserved(has_duplicate: Bool, is_first_copy: Bool) -> LeadOutcome:\n  match has_duplicate:\n    case True{}: LoRejectDuplicate{}",
+      "replace": "def lead_seat_preserved(has_duplicate: Bool, is_first_copy: Bool) -> LeadOutcome:\n  match has_duplicate:\n    case True{}: LoAssignLead{}",
+      "expect": {"law": "duplicate_never_assigns_lead_or_other"}
+    },
+    {
+      "name": "unique first copy pushed out of lead",
+      "find": "case True{}: LoAssignLead{}",
+      "replace": "case True{}: LoAssignOther{}",
+      "expect": {"law": "unique_first_copy_keeps_lead_seat"}
+    },
+    {
+      "name": "unique later copy promoted to lead",
+      "find": "case False{}: LoAssignOther{}",
+      "replace": "case False{}: LoAssignLead{}",
+      "expect": {"law": "unique_later_copy_takes_non_lead_seat"}
+    }
+  ]
+}
