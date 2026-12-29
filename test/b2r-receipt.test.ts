@@ -1,3 +1,4 @@
+// not Bend: present complete and incomplete JSON records to the project receipt reader.
 import { expect, test } from "bun:test";
 import { checkReceipt, type ExpectedInputs } from "../scripts/b2r-receipt";
 
@@ -38,6 +39,22 @@ test("only a fresh successful run can certify both laws", () => {
   expect(grade(receipt(), 1)).toBe("FAIL");
   expect(grade({ status: "passed" })).toBe("FAIL");
 });
+test("the calendar mutation targets must all be named and refuted in order", () => {
+  const plan = { ...expected, furtherTargets: ["keep"] };
+  const value = receipt();
+  const verify = () => checkReceipt({ stdout: JSON.stringify(value), stderr: "", exitCode: 0 }, plan);
+  expect(verify().grade).toBe("FAIL");
+  value.mutations.results.push({ target: { kind: "law", law: "keep" },
+    refuted: [{ name: "keep", declName: "law-keep", status: "refuted" }] });
+  expect(verify().grade).toBe("FULL");
+  expect(verify().antt).toContain("hold, keep");
+  value.mutations.results.reverse();
+  expect(verify().grade).toBe("FAIL");
+  value.mutations.results.reverse();
+  value.mutations.results[1]!.refuted = [];
+  expect(verify().grade).toBe("FAIL");
+});
+
 const corruptions: Record<string, (r: ReturnType<typeof receipt>) => void> = {
   "another compiler": r => { r.locks.bend = "other"; },
   "an altered law file": r => { r.translation.bendInputs["LAWS.bend"] = "other"; },

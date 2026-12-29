@@ -138,6 +138,14 @@ def choose(keep: Bool, old: Nat, new: Nat) -> Nat:
     case False{}:
       new
 
+# Calendar labels use the masthead year, except for January in a
+# December issue. If that guess is wrong, print the event's own year.
+def implicit_year(+year: Nat, issue: Nat, month: Nat) -> Nat:
+  choose(Bool.and(Nat.is_eq(1n, month), Nat.is_eq(12n, issue)), 1n+year, year)
+
+def print_year(inferred: Nat, event: Nat) -> Bool:
+  Bool.not(Nat.is_eq(inferred, event))
+
 def longer(+a: Nat, +b: Nat) -> Nat:
   choose(Nat.is_lt(a, b), b, a)
 

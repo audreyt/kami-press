@@ -125,7 +125,7 @@ a usage or version problem; a failed check exits 1. There is no partial pass.
 | Kernel | Functions | Equations read back by Bend core | Generated AnTT proofs | Bound AnTT proofs | Total laws |
 |---|---:|---:|---:|---:|---:|
 | Shipping | 79 | 207/207 | 118 | 0 | 118/118 |
-| Desk check | 68 | 133/133 | 115 | 3 | 118/118 |
+| Desk check | 70 | 135/135 | 121 | 3 | 124/124 |
 
 1. The wrapper first runs the same offline check as `bun run proof:check`.
    Bend checks both `PROOF.bend` files and regenerates the JavaScript for
@@ -146,15 +146,19 @@ a usage or version problem; a failed check exits 1. There is no partial pass.
    [Allow ordinary copy from an unknown source](../kernel/mutants/mutations.json)
    and AnTT must refute `material_unknown_kind_held`. [Reject a program lead
    even on a quiet day](../kernel/desk-check/mutants/mutations.json) and it must
-   refute `on_a_quiet_day_a_program_may_lead`. A crash or an unsuccessful proof
-   search does not count.
+   refute `on_a_quiet_day_a_program_may_lead`. Four more desk controls test the
+   calendar: forget to roll January forward, roll every month forward in a
+   December issue, always print the year, or always leave it out. A December
+   2026 issue can say “1月1日” for 1 January 2027 but must say “2027年2月1日”
+   for 1 February 2027. Each control has to refute the named law. A crash or
+   an unsuccessful proof search does not count.
 
 ### Limits
 
 The receipts concern mathematical definitions. They are reproducible local
 records, not signatures. They do not check Mathlib, run Rattle or prove the
 compiler, generated JavaScript, machine code, page reader, source truth,
-consent or actual delivery. The two controls test specific mistakes. The
+consent or actual delivery. The six controls test specific mistakes. The
 circle still has to test its own stop button, inspect real decisions and hear appeals.
 
 ### Batch audit with AnTT Mathlib
@@ -165,7 +169,7 @@ disappear when a keeper totals several reviews? In the [reference audit](../kern
 Consequently a zero total implies no failed review in that list. The induction
 uses Mathlib's `Nat.add_native` and the translated kernel's `hardBlockerCount`.
 It cannot detect a missing review or a wrongly recorded flag. The live gate
-processes one review at a time. These two project theorems are not part of the 236.
+processes one review at a time. These two project theorems are not part of the 242.
 
 Run `bun run proof:mathlib /path/to/bend2rattle /path/to/rattle/antt/mathlib`
 with trusted local Git checkouts. The tested b2r revision is

@@ -40,7 +40,7 @@ For *personalised per-recipient relational letters* (identical shared layers plu
 - `engine/` — zero-dependency TypeScript engine (`types.ts`, `sqlite_snapshot.ts`, `cap_alerts.ts`, `color.ts`, `media.ts`, `html_utils.ts`, `provenance.ts`, `structure.ts`, `gates.ts`, `browser_qa.ts`, `workspace.ts`).
 - `cli/kami-press.ts` — local CLI entrypoint (`bun cli/kami-press.ts`).
 - `scripts/pii-audit.ts` — two-layer zero-PII and secrets scanner (`--denylist` supports external private filters without storing private terms in git).
-- `scripts/b2r-check.ts` — [replay both proofs and two deliberately broken rules](docs/opt-in-checks.md) with b2r 0.5.0. Read the scope of each claim before relying on it.
+- `scripts/b2r-check.ts` — [replay both proofs and six deliberately broken rules](docs/opt-in-checks.md) with b2r 0.5.0. Read the scope of each claim before relying on it.
 - `examples/` — synthetic worked examples aligned with `civic.ai/kami`'s fictional Elm Street circle (`elm-street-gazette/` in English and `elm-street-gazette-zh-tw/` in Traditional Chinese).
 
 ---
@@ -73,7 +73,7 @@ rm -rf "$work"
 # five widths in an isolated installed Chrome; needs Chrome, downloads nothing
 bun cli/kami-press.ts browser-qa examples/elm-street-gazette examples/elm-street-gazette/issue-001.html
 # With b2r 0.5.0 after `b2r setup && b2r setup --antt`:
-# Bend proofs + JS freshness, core read-back, 236 AnTT laws and two refuted mutations.
+# Bend proofs + JS freshness, core read-back, 242 AnTT laws and six refuted mutations.
 bun run proof:b2r
 bun scripts/b2r-check.ts --json  # include the two full assurance receipts
 bun examples/commitments/run.ts  # two fictional histories, including counterfactuals

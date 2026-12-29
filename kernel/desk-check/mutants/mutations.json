@@ -5,5 +5,25 @@
     "find": "Bool.and(is_program(lead), over(0n, news))",
     "replace": "Bool.and(is_program(lead), over(0n, 1n+news))",
     "expect": {"law": "on_a_quiet_day_a_program_may_lead"}
+  }, {
+    "name": "omit the January rollover",
+    "find": "choose(Bool.and(Nat.is_eq(1n, month), Nat.is_eq(12n, issue)), 1n+year, year)",
+    "replace": "year",
+    "expect": {"law":"january_after_december_is_next_year"}
+  }, {
+    "name": "roll all December labels forward",
+    "find": "choose(Bool.and(Nat.is_eq(1n, month), Nat.is_eq(12n, issue)), 1n+year, year)",
+    "replace": "choose(Nat.is_eq(12n, issue), 1n+year, year)",
+    "expect": {"law":"other_months_do_not_roll_forward"}
+  }, {
+    "name": "always print the year",
+    "find": "Bool.not(Nat.is_eq(inferred, event))",
+    "replace": "True{}",
+    "expect": {"law":"keep_the_short_label_when_it_is_exact"}
+  }, {
+    "name": "omit the year even when the dates would disagree",
+    "find": "Bool.not(Nat.is_eq(inferred, event))",
+    "replace": "False{}",
+    "expect": {"law":"next_february_needs_its_year"}
   }]
 }

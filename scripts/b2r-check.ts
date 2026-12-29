@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+// not Bend: invoke the project proof tools and bind receipts to their frozen inputs.
 /** Opt-in second opinion. Bend proof:check and the AnTT receipt cover different claims. */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,6 +15,7 @@ interface Support {
   crate: string;
   laws: string;
   target: string;
+  furtherTargets?: readonly string[];
   clients?: string;
 }
 
@@ -25,6 +27,10 @@ export const SUPPORT: Record<string, Support> = {
     laws: "kernel/desk-check/LAWS.bend",
     clients: "kernel/desk-check/clients",
     target: "on_a_quiet_day_a_program_may_lead",
+    furtherTargets: [
+      "january_after_december_is_next_year", "other_months_do_not_roll_forward",
+      "keep_the_short_label_when_it_is_exact", "next_february_needs_its_year",
+    ],
   },
 };
 

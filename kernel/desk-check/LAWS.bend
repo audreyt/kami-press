@@ -597,3 +597,31 @@ law a_wrong_relation_is_a_fault_of_fact:
 
 law giving_a_person_anothers_work_is_a_fault_of_fact:
   {K.settle([K.Try{True{}, K.Refuse{[K.ProgramLeads{}, K.TooManyPrograms{}, K.ProgramsTooLong{}, K.ClockChain{}, K.OverQuoted{}, K.NoPlainSentence{}, K.ToldTwice{}, K.StrayPhoto{}, K.Padded{}]}}, K.Try{True{}, K.Refuse{[K.Misattributed{}]}}], 1n) == K.Sent{0n, True{}} : K.Outcome}
+
+# Calendar labels. Months are one-based. The printer may abbreviate a
+# date only if the reader will recover its year from the same masthead.
+law january_after_december_is_next_year:
+  for +year: Nat
+  {K.implicit_year(year, 12n, 1n) == 1n+year : Nat}
+
+law other_months_do_not_roll_forward:
+  for +year: Nat
+  for issue: Nat
+  for later: Nat
+  {K.implicit_year(year, issue, 1n+1n+later) == year : Nat}
+
+law january_in_november_is_not_inferred_as_next_year:
+  for +year: Nat
+  {K.implicit_year(year, 11n, 1n) == year : Nat}
+
+law keep_the_short_label_when_it_is_exact:
+  for +year: Nat
+  {K.print_year(year, year) == False{} : Bool}
+
+law next_february_needs_its_year:
+  {K.print_year(K.implicit_year(7n, 12n, 2n), 8n) == True{} : Bool}
+
+law the_printed_date_keeps_its_year:
+  for +inferred: Nat
+  for +event: Nat
+  {K.choose(K.print_year(inferred, event), event, inferred) == event : Nat}

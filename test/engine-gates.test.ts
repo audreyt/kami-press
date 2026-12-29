@@ -1,3 +1,4 @@
+// not Bend: check the HTML inputs to the proved desk and the existing platform adapters.
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -91,6 +92,11 @@ describe("html structure, dropcap, calendar weekdays & previous articles", () =>
     expect(checkScriptsAndWaiver("<script>console.log(1)</script>", false)).toHaveLength(1);
     expect(checkScriptsAndWaiver("<script>fetch('/x')</script>", true)).toEqual(["inline script performs network access"]);
 
+    const old = "2027-03-05 (Sat)";
+    expect(checkCalendarWeekdays('<span class="schedule-time">2027年2月1日（星期一）</span>')).toEqual([]);
+    expect(checkCalendarWeekdays('<span class="schedule-time">2027年13月1日（星期一）</span>')).toHaveLength(1);
+    expect(checkCalendarWeekdays(`<p class="schedule-time-note">${old}</p>`)).toEqual([]);
+    expect(checkCalendarWeekdays(`<p class="note schedule-time local">${old}</p>`)).toHaveLength(1);
     const calHtml = '<p class="dateline">2026-12-01 (Tuesday)</p><span class="schedule-time">2026-12-06 (Sunday)</span><span class="schedule-time">Dec 5 (Sat)</span><span class="schedule-time">12月6日（星期日）</span>';
     expect(checkCalendarWeekdays(calHtml)).toEqual([]);
     expect(checkCalendarWeekdays('<p class="dateline">2026-12-01</p><span class="schedule-time">2026-12-06 (Monday)</span>')).toHaveLength(1);

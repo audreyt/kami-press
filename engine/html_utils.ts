@@ -1,3 +1,6 @@
+// not Bend: read HTML fields and UTC dates; desk-check owns the year convention.
+import calendar from "../kernel/desk-check/kernel.generated.mjs";
+
 const NAMED_ENTITIES: Readonly<Record<string, string>> = {
   amp: "&",
   lt: "<",
@@ -244,10 +247,15 @@ function resolveMastheadDate(html: string): Date | null {
   return null;
 }
 
+/** The existing convention for labels without a year. Month is one-based. */
+export function abbreviatedYear(anchor: Date, month: number): number {
+  return calendar.implicit_year(anchor.getUTCFullYear(), anchor.getUTCMonth() + 1, month);
+}
+
 /** Validate declared weekdays in `.schedule-time` items against the calendar date anchored at the masthead. */
 export function checkCalendarWeekdays(html: string): string[] {
   const cleaned = stripMachinery(html);
-  const times = [...cleaned.matchAll(/<[^>]+\bclass=["'][^"']*\bschedule-time\b[^"']*["'][^>]*>([\s\S]*?)<\/[a-z0-9]+>/giu)]
+  const times = [...cleaned.matchAll(/<[^>]+\sclass\s*=\s*["'](?:[^"']*\s)?schedule-time(?:\s[^"']*)?["'][^>]*>([\s\S]*?)<\/[a-z0-9]+>/giu)]
     .map((m) => decodeEntities(m[1]!.replace(/<[^>]+>/gu, " ")).replace(/\s+/gu, " ").trim());
   if (times.length === 0) return [];
 
@@ -273,8 +281,7 @@ export function checkCalendarWeekdays(html: string): string[] {
       }
       const month = EN_MONTHS[enMonthDay[1]!.toLowerCase()]!;
       const day = Number(enMonthDay[2]);
-      const year = anchor.getUTCFullYear() + (anchor.getUTCMonth() === 11 && month === 1 ? 1 : 0);
-      const d = validUtcDate(year, month, day);
+      const d = validUtcDate(abbreviatedYear(anchor, month), month, day);
       const want = EN_WEEKDAYS[enMonthDay[3]!.toLowerCase()];
       if (!d || want === undefined || d.getUTCDay() !== want) {
         problems.push(`calendar weekday mismatch in "${label}"`);
@@ -282,17 +289,21 @@ export function checkCalendarWeekdays(html: string): string[] {
       continue;
     }
 
-    const cjk = /([〇零一二三四五六七八九十\d]+)月([〇零一二三四五六七八九十廿卅\d]+)日[（(]星期([一二三四五六日天])[）)]/u.exec(label);
+    const cjk = /(?:(\d{4})年)?([〇零一二三四五六七八九十\d]+)月([〇零一二三四五六七八九十廿卅\d]+)日[（(]星期([一二三四五六日天])[）)]/u.exec(label);
     if (cjk) {
-      if (!anchor) {
+      const month = parseCjkInt(cjk[2]!);
+      const day = parseCjkInt(cjk[3]!);
+      if (!Number.isInteger(month) || month < 1 || month > 12) {
+        problems.push(`calendar weekday mismatch in "${label}"`);
+        continue;
+      }
+      const year = cjk[1] ? Number(cjk[1]) : anchor && abbreviatedYear(anchor, month);
+      if (year === null) {
         problems.push(`schedule weekday "${label}" cannot resolve masthead year`);
         continue;
       }
-      const month = parseCjkInt(cjk[1]!);
-      const day = parseCjkInt(cjk[2]!);
-      const year = anchor.getUTCFullYear() + (anchor.getUTCMonth() === 11 && month === 1 ? 1 : 0);
       const d = validUtcDate(year, month, day);
-      const wRaw = cjk[3] === "天" ? "日" : cjk[3]!;
+      const wRaw = cjk[4] === "天" ? "日" : cjk[4]!;
       const want = CJK_WEEKDAYS.indexOf(wRaw);
       if (!d || want < 0 || d.getUTCDay() !== want) {
         problems.push(`calendar weekday mismatch in "${label}"`);

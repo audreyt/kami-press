@@ -1,3 +1,4 @@
+// not Bend: exercise the HTML writer, date reader and CLI with their actual inputs.
 import { describe, expect, test } from "bun:test";
 import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -261,6 +262,33 @@ describe("controller composition from plain-text copy", () => {
     const report = verifyIssue({ issueHtml: html, config, evidence: calendarEvidence, structure: s });
     expect(report.failures).toEqual([]);
     expect(report.mayShip).toBe(true);
+  });
+
+  // not Bend: pass public dates through the HTML writer and its calendar reader.
+  test("the Chinese calendar keeps the event year across the New Year", () => {
+    const zh = loadPressConfig(`${EN}-zh-tw`);
+    for (const [iso, label, wrong] of [
+      ["2026-12-31", "12月31日（星期四）", "12月31日（星期五）"],
+      ["2027-01-01", "1月1日（星期五）", "1月1日（星期四）"],
+      ["2027-02-01", "2027年2月1日（星期一）", "2027年2月1日（星期日）"],
+      ["2028-02-29", "2028年2月29日（星期二）", "2028年2月29日（星期三）"],
+    ] as const) {
+      const evidence = bundle([
+        item({ source_id: "garden", author_id: "mele", kind: "message" }),
+        item({ source_id: "meeting", author_id: "dev", kind: "calendar", occurred_at: `${iso}T10:00:00+08:00` }),
+      ]);
+      const structure = buildStructure(zh, evidence);
+      const copy = {
+        schema_version: 1, issue: 1, target_date: evidence.target_date, edition: structure.edition,
+        lead: { source_id: "garden", kicker: "菜園", title: "輪值表", paragraphs: ["新輪值表已貼出。"] },
+        calendar: [{ source_id: "meeting", what: "開會" }],
+      };
+      const issueHtml = composeIssueHtml({ config: zh, evidence, structure, copy });
+      expect(issueHtml).toContain(`<span class="schedule-time">${label}</span>`);
+      const check = (html: string) => verifyIssue({ issueHtml: html, config: zh, evidence, structure });
+      expect(check(issueHtml).failures).toEqual([]);
+      expect(check(issueHtml.replace(label, wrong)).failures.join(" ")).toContain("weekday mismatch");
+    }
   });
 
   test("validateCopy rejects unknown fields from a template that has drifted", () => {

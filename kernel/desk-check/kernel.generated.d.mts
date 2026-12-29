@@ -3,7 +3,7 @@
  *
  * Bool is native; Nat is a number from 0 to 2^53; datatypes are tagged
  * `{ $: "Ctor", field: value }`; List is `{ $: "Nil" }` / `{ $: "Con", head, tail }`.
- * Declare only what engine/desk_check.ts calls.
+ * not Bend: declare the native JS types used by the desk and HTML adapters.
  */
 
 export type BendList<T> =
@@ -98,6 +98,8 @@ export type BendOutcome =
   | { readonly $: "Held" };
 
 declare const kernel: {
+  implicit_year: (year: number, issueMonth: number, month: number) => number;
+  print_year: (inferred: number, event: number) => boolean;
   judge: (limits: BendLimits, paper: BendPaper) => BendVerdict;
   settle: (tries: BendList<BendTry>, tries_allowed: number) => BendOutcome;
 };

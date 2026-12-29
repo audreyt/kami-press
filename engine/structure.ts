@@ -1,4 +1,5 @@
 /**
+ * not Bend: bind evidence to localised HTML; the Bend kernels decide seats and years.
  * structure.ts — the endoskeletal desk: a controller-owned issue skeleton built
  * from frozen evidence BEFORE any writer drafts copy.
  *
@@ -15,7 +16,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { materialOf, seatOf } from "../kernel/press_kernel";
+import calendar from "../kernel/desk-check/kernel.generated.mjs";
 import { proposeNextAccent } from "./color";
+import { abbreviatedYear } from "./html_utils";
 import type {
   BriefCopy,
   CalendarCopy,
@@ -69,12 +72,15 @@ function dateOfIsoDate(value: string): Date | null {
   return d;
 }
 
-function formatWhen(date: Date, zh: boolean): string {
+function formatWhen(date: Date, zh: boolean, masthead: Date): string {
   const y = date.getUTCFullYear();
   const mo = date.getUTCMonth() + 1;
   const da = date.getUTCDate();
   const wd = date.getUTCDay();
-  if (zh) return `${mo}月${da}日（星期${ZH_WEEKDAYS[wd]}）`;
+  if (zh) {
+    const year = calendar.print_year(abbreviatedYear(masthead, mo), y) ? `${String(y).padStart(4, "0")}年` : "";
+    return `${year}${mo}月${da}日（星期${ZH_WEEKDAYS[wd]}）`;
+  }
   return `${y}-${pad2(mo)}-${pad2(da)} (${EN_WEEKDAYS[wd]})`;
 }
 
@@ -512,7 +518,7 @@ ${items.join("\n")}
       const item = evidenceItems.get(entry.source_id);
       if (!item) throw new StructureError(`calendar seat ${entry.source_id} has no evidence`);
       const occurred = item.occurred_at !== undefined ? dateOfIsoDate(item.occurred_at) : null;
-      const when = occurred ? formatWhen(occurred, zh) : entry.when;
+      const when = occurred ? formatWhen(occurred, zh, target) : entry.when;
       if (when === undefined || !when.trim()) {
         throw new StructureError(`calendar seat ${entry.source_id} needs a date (occurred_at or copy.when)`);
       }

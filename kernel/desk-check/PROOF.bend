@@ -481,3 +481,44 @@ def L.a_page_that_gives_a_person_anothers_work_is_refused():
 
 def L.a_story_told_as_a_timetable_is_refused():
   {==}
+
+# Calendar labels
+
+def L.january_after_december_is_next_year(year):
+  {==}
+
+def L.other_months_do_not_roll_forward(year, issue, later):
+  {==}
+
+def L.january_in_november_is_not_inferred_as_next_year(year):
+  {==}
+
+def L.keep_the_short_label_when_it_is_exact(year):
+  match year:
+    case 0n:
+      {==}
+    case 1n+p:
+      L.keep_the_short_label_when_it_is_exact(p)
+
+def L.next_february_needs_its_year():
+  {==}
+
+law choose_successors:
+  for +b: Bool
+  for +x: Nat
+  for +y: Nat
+  {K.choose(b, 1n+x, 1n+y) == 1n+K.choose(b, x, y) : Nat}
+
+def choose_successors(b, x, y):
+  match b:
+    case False{}: {==}
+    case True{}: {==}
+
+def L.the_printed_date_keeps_its_year(inferred, event):
+  match inferred event:
+    case 0n 0n: {==}
+    case 0n 1n+_: {==}
+    case 1n+_ 0n: {==}
+    case 1n+p 1n+q:
+      %L.the_printed_date_keeps_its_year(p, q) : {K.choose(K.print_year(p, q), 1n+q, 1n+p) == 1n+_ : Nat}
+      choose_successors(K.print_year(p, q), q, p)

@@ -1,3 +1,4 @@
+// not Bend: read the b2r JSON wire format and print the verified mutation targets.
 /** Accept only evidence for the frozen kit sources, never a count alone. */
 import { dirname, join, relative } from "node:path";
 
@@ -134,6 +135,7 @@ function checkMutation(value: unknown, expected: ExpectedInputs) {
       rows(trial.refuted).some(v => v.name === name && v.status === "refuted" &&
         v.declName === `law-${name}`), "mutation refutation");
   }
+  return targets;
 }
 
 export function checkReceipt(result: ProcessResult, expected: ExpectedInputs) {
@@ -152,12 +154,12 @@ export function checkReceipt(result: ProcessResult, expected: ExpectedInputs) {
       rb.laws === expected.names.length && exactNames(Object.keys(lawChecks), expected.names) &&
       Object.values(lawChecks).every(v => v === "core"), "core read-back");
     const bound = checkCoverage(r, expected);
-    checkMutation(r.mutations, expected);
+    const targets = checkMutation(r.mutations, expected);
     const count = expected.names.length;
     return {
       grade: "FULL" as const, problems: [], receipt: r,
       readBack: { status: "core" as const, detail: `${rb.functions} functions, ${rb.confirmed}/${rb.equations} equations, ${count} laws` },
-      antt: `${count}/${count} proved (${count - bound} generated, ${bound} bound); no cache, axioms or holes; native nat; mutant refuted: ${expected.target}`,
+      antt: `${count}/${count} proved (${count - bound} generated, ${bound} bound); no cache, axioms or holes; native nat; mutant${targets.length === 1 ? "" : "s"} refuted: ${targets.join(", ")}`,
     };
   } catch (error: unknown) {
     if (!(error instanceof InvalidReceipt || error instanceof SyntaxError)) throw error;
