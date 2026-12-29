@@ -14,6 +14,7 @@ const NAMED_ENTITIES: Readonly<Record<string, string>> = {
   middot: "·",
 };
 
+// not Bend: read HTML attributes, text and article boundaries for the editorial desk.
 export function decodeEntities(raw: string): string {
   return raw.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/giu, (full, body: string) => {
     if (body.startsWith("#x") || body.startsWith("#X")) {
@@ -76,44 +77,70 @@ export function previousIssueArticles(
   prevHtml: string,
   socialHosts: readonly string[] = ["threads.com", "threads.net", "x.com", "twitter.com", "bsky.app"],
 ): string[] {
-  const cleaned = prevHtml.replace(/<(script|style|svg)\b[\s\S]*?<\/\1\s*>/giu, "");
-  const marks: Array<{ id: string; label: string; start: number }> = [];
-  for (const [id, label] of DEFAULT_PREV_SECTIONS) {
-    const m = new RegExp(`<(?:section|article)\\b[^>]*\\bid="${id}"[^>]*>`, "iu").exec(cleaned);
-    if (m) marks.push({ id, label, start: m.index + m[0].length });
-  }
-  marks.sort((a, b) => a.start - b.start);
+  type Article = { label: string; title?: string; kicker?: string; urls: string[] };
+  const articles = new Map<string, Article>();
+  let current: Article | undefined;
+  let hidden = 0;
+  let field: "kicker" | "title" | undefined;
 
+  // Bind text and references to their own section, restoring its parent at the end tag.
+  new HTMLRewriter()
+    .on("script, style, svg, template, footer", {
+      element(node) {
+        hidden += 1;
+        node.onEndTag(() => { hidden -= 1; });
+      },
+    })
+    .on("section, article", {
+      element(node) {
+        if (hidden) return;
+        const parent = current;
+        node.onEndTag(() => { current = parent; });
+        const id = node.getAttribute("id")?.toLowerCase();
+        const section = DEFAULT_PREV_SECTIONS.find(([key]) => key === id);
+        current = undefined;
+        if (!section || articles.has(section[0])) return;
+        current = { label: section[1], urls: [] };
+        articles.set(section[0], current);
+      },
+    })
+    .on("h1.story-title, h2.story-title, h3.story-title, h4.story-title, span.story-kicker", {
+      element(node) {
+        if (!current || hidden) return;
+        const prior = field;
+        node.onEndTag(() => { field = prior; });
+        const key = node.tagName === "span" ? "kicker" : "title";
+        field = current[key] === undefined ? key : undefined;
+        if (field) current[field] = "";
+      },
+      text(chunk) {
+        if (current && field && !hidden) current[field] += chunk.text;
+      },
+    })
+    .on("br", {
+      element() {
+        if (current && field && !hidden) current[field] += " ";
+      },
+    })
+    .on("a[href]", {
+      element(node) {
+        if (!current || hidden || current.urls.length >= 3) return;
+        const url = decodeEntities(node.getAttribute("href") ?? "").trim();
+        const host = /^https:\/\/([^/"?#]+)/iu.exec(url)?.[1]?.toLowerCase();
+        if (!host || socialHosts.some((s) => host === s || host.endsWith(`.${s}`))) return;
+        if (!current.urls.includes(url)) current.urls.push(url);
+      },
+    })
+    .transform(prevHtml);
+
+  const text = (raw: string | undefined) => decodeEntities(raw ?? "").replace(/\s+/gu, " ").trim();
   const out: string[] = [];
-  for (let i = 0; i < marks.length; i += 1) {
-    const cur = marks[i]!;
-    const endBound = i + 1 < marks.length ? marks[i + 1]!.start : cleaned.length;
-    const bodySlice = cleaned.slice(cur.start, endBound).split(/<(?:section|article|footer)\b/iu)[0] ?? "";
-    const titleMatch = /<h[1-4]\b[^>]*\bclass=["'][^"']*\bstory-title\b[^"']*["'][^>]*>([\s\S]*?)<\/h[1-4]>/iu.exec(
-      bodySlice,
-    );
-    const title = titleMatch
-      ? decodeEntities(titleMatch[1]!.replace(/<[^>]+>/gu, " ")).replace(/\s+/gu, " ").trim()
-      : "";
+  for (const article of articles.values()) {
+    const title = text(article.title);
     if (!title) continue;
-
-    const kickerMatch = /<span\b[^>]*\bclass=["'][^"']*\bstory-kicker\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/iu.exec(
-      bodySlice,
-    );
-    const kicker = kickerMatch
-      ? decodeEntities(kickerMatch[1]!.replace(/<[^>]+>/gu, " ")).replace(/\s+/gu, " ").trim()
-      : "";
-
-    const urls: string[] = [];
-    for (const am of bodySlice.matchAll(/<a\b[^>]*\bhref=["'](https:\/\/[^"']+)["']/giu)) {
-      const url = decodeEntities(am[1]!).trim();
-      const host = (/^https:\/\/([^/"?#]+)/iu.exec(url)?.[1] ?? "").toLowerCase();
-      if (socialHosts.some((s) => host === s || host.endsWith(`.${s}`))) continue;
-      if (!urls.includes(url)) urls.push(url);
-      if (urls.length >= 3) break;
-    }
-
-    const prefix = kicker ? `${cur.label} (${kicker})` : cur.label;
+    const kicker = text(article.kicker);
+    const { label, urls } = article;
+    const prefix = kicker ? `${label} (${kicker})` : label;
     out.push(`- ${prefix}: ${title}${urls.length > 0 ? ` — ${urls.join(", ")}` : ""}`);
   }
   return out;
