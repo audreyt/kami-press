@@ -1,0 +1,95 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [
+    {
+      "name": "base declaration locks onto first value (old bug)",
+      "find": "case False{}:\n      match already_set:\n        case False{}: TwWriteBase{}\n        case True{}: TwWriteBase{}",
+      "replace": "case False{}:\n      match already_set:\n        case False{}: TwWriteBase{}\n        case True{}: TwKeepOld{}",
+      "expect": {"law": "base_declaration_overwrites_even_when_already_set"}
+    },
+    {
+      "name": "dark declaration locks onto first value",
+      "find": "case True{}:\n      match already_set:\n        case False{}: TwWriteDark{}\n        case True{}: TwWriteDark{}",
+      "replace": "case True{}:\n      match already_set:\n        case False{}: TwWriteDark{}\n        case True{}: TwKeepOld{}",
+      "expect": {"law": "dark_declaration_targets_dark_even_when_already_set"}
+    },
+    {
+      "name": "dark declaration leaks into base",
+      "find": "case True{}:\n      match already_set:\n        case False{}: TwWriteDark{}\n        case True{}: TwWriteDark{}",
+      "replace": "case True{}:\n      match already_set:\n        case False{}: TwWriteBase{}\n        case True{}: TwWriteBase{}",
+      "expect": {"law": "dark_declaration_targets_dark_even_when_already_set"}
+    },
+    {
+      "name": "missing base tokens passes",
+      "find": "match base_tokens_ok:\n    case False{}: CvMissingTokens{}",
+      "replace": "match base_tokens_ok:\n    case False{}: CvPass{}",
+      "expect": {"law": "missing_base_tokens_fails_closed"}
+    },
+    {
+      "name": "missing dark tokens passes",
+      "find": "match dark_tokens_ok:\n            case False{}: CvMissingTokens{}",
+      "replace": "match dark_tokens_ok:\n            case False{}: CvPass{}",
+      "expect": {"law": "missing_dark_tokens_fails_closed"}
+    },
+    {
+      "name": "base only passing rejected",
+      "find": "match has_dark:\n        case False{}:\n          match base_pass:\n            case True{}: CvPass{}",
+      "replace": "match has_dark:\n        case False{}:\n          match base_pass:\n            case True{}: CvFailBase{}",
+      "expect": {"law": "base_only_passing_passes"}
+    },
+    {
+      "name": "base only failing passes",
+      "find": "match has_dark:\n        case False{}:\n          match base_pass:\n            case True{}: CvPass{}\n            case False{}: CvFailBase{}",
+      "replace": "match has_dark:\n        case False{}:\n          match base_pass:\n            case True{}: CvPass{}\n            case False{}: CvPass{}",
+      "expect": {"law": "base_only_failing_fails_base"}
+    },
+    {
+      "name": "dark override failing ignored when base passes (old bug)",
+      "find": "case False{}: CvFailDark{}",
+      "replace": "case False{}: CvPass{}",
+      "expect": {"law": "dark_override_failing_fails_contrast_even_when_base_passes"}
+    },
+    {
+      "name": "both themes failing reports only dark",
+      "find": "case False{}: CvFailBoth{}",
+      "replace": "case False{}: CvFailDark{}",
+      "expect": {"law": "both_themes_failing_reports_both"}
+    },
+    {
+      "name": "both themes passing rejected",
+      "find": "match dark_pass:\n                    case True{}: CvPass{}",
+      "replace": "match dark_pass:\n                    case True{}: CvFailDark{}",
+      "expect": {"law": "both_themes_passing_passes"}
+    },
+    {
+      "name": "first issue rotation rejected",
+      "find": "case False{}: RvFirstIssue{}",
+      "replace": "case False{}: RvFailReused{}",
+      "expect": {"law": "first_issue_rotation_always_passes"}
+    },
+    {
+      "name": "reused accent allowed",
+      "find": "case True{}: RvFailReused{}",
+      "replace": "case True{}: RvPass{}",
+      "expect": {"law": "reused_accent_rejected"}
+    },
+    {
+      "name": "prior residue allowed",
+      "find": "case True{}: RvFailResidue{}",
+      "replace": "case True{}: RvPass{}",
+      "expect": {"law": "prior_residue_rejected"}
+    },
+    {
+      "name": "too close accent allowed",
+      "find": "case False{}: RvFailTooClose{}",
+      "replace": "case False{}: RvPass{}",
+      "expect": {"law": "too_close_accent_rejected"}
+    },
+    {
+      "name": "clean accent rejected",
+      "find": "match delta_e_ok:\n                case True{}: RvPass{}",
+      "replace": "match delta_e_ok:\n                case True{}: RvFailTooClose{}",
+      "expect": {"law": "distinct_clean_accent_passes"}
+    }
+  ]
+}

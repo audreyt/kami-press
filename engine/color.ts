@@ -1,3 +1,5 @@
+// not Bend: CSS block parsing, sRGB/OKLab floating-point luminance math, and HTML color extraction; token cascade target, multi-theme contrast gate, and rotation verdicts live in engine/color-policy/kernel.bend.
+import ColorPolicy from "./color-policy/kernel.mjs";
 import type { DesignConfig, GateCheck, PaletteEntry } from "./types";
 
 export type Rgb = readonly [number, number, number];
@@ -77,18 +79,109 @@ export function parseColorToken(value: string): Rgb | null {
   return [r, g, b];
 }
 
-export function extractCssTokens(html: string): Record<string, string> {
-  const tokens: Record<string, string> = {};
+function collectDeclarations(
+  css: string,
+  inDarkMedia: boolean,
+  base: Record<string, string>,
+  darkOverrides: Record<string, string>,
+): void {
+  const n = css.length;
+  let i = 0;
+  let preludeStart = 0;
+
+  while (i < n) {
+    const ch = css[i]!;
+    if (ch === "'" || ch === '"') {
+      const quote = ch;
+      i += 1;
+      while (i < n) {
+        if (css[i] === "\\") {
+          i += 2;
+          continue;
+        }
+        if (css[i] === quote) {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === ";") {
+      preludeStart = i + 1;
+      i += 1;
+      continue;
+    }
+    if (ch === "{") {
+      const prelude = css.slice(preludeStart, i).trim();
+      let depth = 1;
+      const bodyStart = i + 1;
+      i += 1;
+      while (i < n && depth > 0) {
+        const c = css[i]!;
+        if (c === "'" || c === '"') {
+          const quote = c;
+          i += 1;
+          while (i < n) {
+            if (css[i] === "\\") {
+              i += 2;
+              continue;
+            }
+            if (css[i] === quote) {
+              i += 1;
+              break;
+            }
+            i += 1;
+          }
+          continue;
+        }
+        if (c === "{") depth += 1;
+        else if (c === "}") depth -= 1;
+        i += 1;
+      }
+      const body = css.slice(bodyStart, depth === 0 ? i - 1 : i);
+      const nestedDark = inDarkMedia || /@media\b[\s\S]*prefers-color-scheme\s*:\s*dark\b/iu.test(prelude);
+      if (prelude.startsWith("@") && body.includes("{")) {
+        collectDeclarations(body, nestedDark, base, darkOverrides);
+      } else {
+        for (const decl of body.matchAll(/--([a-z0-9-]+)\s*:\s*([^;{}]+?)(?:;|$)/giu)) {
+          const name = decl[1]!;
+          const value = decl[2]!.trim();
+          const alreadySet = nestedDark ? name in darkOverrides : name in base;
+          const action = ColorPolicy.token_write_action(nestedDark, alreadySet);
+          if (action.$ === "TwWriteBase") {
+            base[name] = value;
+          } else if (action.$ === "TwWriteDark") {
+            darkOverrides[name] = value;
+          }
+        }
+      }
+      preludeStart = i;
+      continue;
+    }
+    i += 1;
+  }
+}
+
+export function extractCssThemeTokens(html: string): {
+  base: Record<string, string>;
+  dark: Record<string, string> | null;
+} {
+  const base: Record<string, string> = {};
+  const darkOverrides: Record<string, string> = {};
   for (const styleMatch of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/giu)) {
     const css = styleMatch[1]!.replace(/\/\*[\s\S]*?\*\//gu, "");
-    for (const decl of css.matchAll(/--([a-z0-9-]+)\s*:\s*([^;{}]+);/giu)) {
-      const name = decl[1]!;
-      if (!(name in tokens)) {
-        tokens[name] = decl[2]!.trim();
-      }
-    }
+    collectDeclarations(css, false, base, darkOverrides);
   }
-  return tokens;
+  const hasDarkColorOverride = ["paper", "accent", "accent-deep"].some((key) => key in darkOverrides);
+  return {
+    base,
+    dark: hasDarkColorOverride ? { ...base, ...darkOverrides } : null,
+  };
+}
+
+export function extractCssTokens(html: string): Record<string, string> {
+  return extractCssThemeTokens(html).base;
 }
 
 export function extractColorTriples(html: string): Set<string> {
@@ -127,18 +220,39 @@ function deepOrAccentHexOf(html: string): string[] {
   return out;
 }
 
+function resolveThemeColors(
+  tokens: Record<string, string>,
+  defaultPaperHex: string,
+): { paperRgb: Rgb; accentRgb: Rgb; accentDeepRgb: Rgb } | null {
+  const paperRgb = parseColorToken(tokens["paper"] ?? defaultPaperHex);
+  const accentRgb = tokens["accent"] ? parseColorToken(tokens["accent"]) : null;
+  const accentDeepRgb = tokens["accent-deep"] ? parseColorToken(tokens["accent-deep"]) : accentRgb;
+  if (!paperRgb || !accentRgb || !accentDeepRgb) return null;
+  return { paperRgb, accentRgb, accentDeepRgb };
+}
+
 export function checkAccentPolicy(
   html: string,
   priorHtmls: readonly string[],
   design: DesignConfig,
 ): GateCheck[] {
   const checks: GateCheck[] = [];
-  const tokens = extractCssTokens(html);
-  const paperRgb = parseColorToken(tokens["paper"] ?? design.paper_hex);
-  const accentRgb = tokens["accent"] ? parseColorToken(tokens["accent"]) : null;
-  const accentDeepRgb = tokens["accent-deep"] ? parseColorToken(tokens["accent-deep"]) : accentRgb;
+  const { base: tokens, dark: darkTokens } = extractCssThemeTokens(html);
+  const baseResolved = resolveThemeColors(tokens, design.paper_hex);
+  const hasDark = darkTokens !== null;
+  const darkResolved = hasDark ? resolveThemeColors(darkTokens, design.paper_hex) : null;
 
-  if (!paperRgb || !accentRgb || !accentDeepRgb) {
+  const baseRatio = baseResolved ? contrastRatio(baseResolved.accentDeepRgb, baseResolved.paperRgb) : 0;
+  const darkRatio = darkResolved ? contrastRatio(darkResolved.accentDeepRgb, darkResolved.paperRgb) : 0;
+  const cv = ColorPolicy.contrast_verdict(
+    baseResolved !== null,
+    hasDark,
+    darkResolved !== null,
+    baseResolved !== null && baseRatio >= design.min_contrast_ratio,
+    darkResolved !== null && darkRatio >= design.min_contrast_ratio,
+  );
+
+  if (cv.$ === "CvMissingTokens") {
     checks.push({
       passed: false,
       name: "accent token contrast against paper stock",
@@ -147,23 +261,32 @@ export function checkAccentPolicy(
     return checks;
   }
 
-  const ratio = contrastRatio(accentDeepRgb, paperRgb);
+  const contrastDetail = hasDark
+    ? `contrast base ${baseRatio.toFixed(2)}, dark ${darkRatio.toFixed(2)} (min ${design.min_contrast_ratio.toFixed(1)})`
+    : `contrast ${baseRatio.toFixed(2)} (min ${design.min_contrast_ratio.toFixed(1)})`;
+
   checks.push({
-    passed: ratio >= design.min_contrast_ratio,
+    passed: ColorPolicy.contrast_passed(cv),
     name: "accent token contrast against paper stock",
-    detail: `contrast ${ratio.toFixed(2)} (min ${design.min_contrast_ratio.toFixed(1)})`,
+    detail: contrastDetail,
   });
 
+  const accentRgb = baseResolved!.accentRgb;
   if (priorHtmls.length === 0) {
+    const rvFirst = ColorPolicy.rotation_verdict(false, false, false, true);
     checks.push({
-      passed: true,
+      passed: ColorPolicy.rotation_passed(rvFirst),
       name: "accent rotation and zero prior-accent residue",
       detail: `${rgbToHex(accentRgb)} (first issue)`,
     });
     return checks;
   }
 
-  const mineSet = new Set(extractColorTriples(`<style>${Object.entries(tokens).map(([k, v]) => `--${k}:${v};`).join("")}</style>`));
+  const allThemeDecls = [
+    ...Object.entries(tokens),
+    ...(darkTokens ? Object.entries(darkTokens) : []),
+  ];
+  const mineSet = new Set(extractColorTriples(`<style>${allThemeDecls.map(([k, v]) => `--${k}:${v};`).join("")}</style>`));
   const windowHtmls = priorHtmls.slice(-design.reuse_after_issues);
   const priorAccentHexes: string[] = [];
   const priorOnlyTriples = new Set<string>();
@@ -194,14 +317,15 @@ export function checkAccentPolicy(
 
   const pageTriples = extractColorTriples(html);
   const residue = [...priorOnlyTriples].filter((h) => pageTriples.has(h));
+  const rv = ColorPolicy.rotation_verdict(true, horizonViolations.length > 0, residue.length > 0, distanceOk);
 
   checks.push({
-    passed: horizonViolations.length === 0 && distanceOk && residue.length === 0,
+    passed: ColorPolicy.rotation_passed(rv),
     name: "accent rotation and zero prior-accent residue",
     detail:
-      horizonViolations.length > 0
+      rv.$ === "RvFailReused"
         ? `accent ${mineHex} reused within ${design.reuse_after_issues} issues`
-        : residue.length > 0
+        : rv.$ === "RvFailResidue"
           ? `prior accent residue found: ${residue.join(", ")}`
           : distanceDetail,
   });

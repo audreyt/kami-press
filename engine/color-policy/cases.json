@@ -1,0 +1,23 @@
+[
+  {"fn": "probe_token_write", "args": [false, false], "expected": 0},
+  {"fn": "probe_token_write", "args": [false, true], "expected": 0},
+  {"fn": "probe_token_write", "args": [true, false], "expected": 1},
+  {"fn": "probe_token_write", "args": [true, true], "expected": 1},
+  {"fn": "probe_contrast_verdict", "args": [false, false, false, true, true], "expected": 0},
+  {"fn": "probe_contrast_verdict", "args": [true, true, false, true, true], "expected": 0},
+  {"fn": "probe_contrast_verdict", "args": [true, false, false, true, false], "expected": 1},
+  {"fn": "probe_contrast_verdict", "args": [true, false, false, false, true], "expected": 2},
+  {"fn": "probe_contrast_verdict", "args": [true, true, true, true, true], "expected": 1},
+  {"fn": "probe_contrast_verdict", "args": [true, true, true, true, false], "expected": 3},
+  {"fn": "probe_contrast_verdict", "args": [true, true, true, false, true], "expected": 2},
+  {"fn": "probe_contrast_verdict", "args": [true, true, true, false, false], "expected": 4},
+  {"fn": "probe_contrast_passed", "args": [true, true, true, true, false], "expected": false},
+  {"fn": "probe_contrast_passed", "args": [true, true, true, false, true], "expected": false},
+  {"fn": "probe_contrast_passed", "args": [true, true, true, true, true], "expected": true},
+  {"fn": "probe_contrast_passed", "args": [true, false, false, true, false], "expected": true},
+  {"fn": "probe_rotation_verdict", "args": [false, true, true, false], "expected": 0},
+  {"fn": "probe_rotation_verdict", "args": [true, true, false, true], "expected": 2},
+  {"fn": "probe_rotation_verdict", "args": [true, false, true, true], "expected": 3},
+  {"fn": "probe_rotation_verdict", "args": [true, false, false, false], "expected": 4},
+  {"fn": "probe_rotation_verdict", "args": [true, false, false, true], "expected": 1}
+]
