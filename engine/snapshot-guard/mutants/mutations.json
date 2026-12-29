@@ -1,0 +1,101 @@
+{
+  "format": "b2r-mutations-v1",
+  "mutations": [
+    {
+      "name": "missing main db skipped",
+      "find": "match is_main:\n        case True{}: SaRejectMissing{}",
+      "replace": "match is_main:\n        case True{}: SaSkipOptional{}",
+      "expect": {"law": "missing_main_db_rejected"}
+    },
+    {
+      "name": "missing required companion skipped",
+      "find": "match req_comp:\n            case True{}: SaRejectMissing{}",
+      "replace": "match req_comp:\n            case True{}: SaSkipOptional{}",
+      "expect": {"law": "missing_required_companion_rejected"}
+    },
+    {
+      "name": "missing optional companion rejected",
+      "find": "case False{}: SaSkipOptional{}",
+      "replace": "case False{}: SaRejectMissing{}",
+      "expect": {"law": "missing_optional_companion_skipped"}
+    },
+    {
+      "name": "symlink source copied",
+      "find": "case False{}: SaRejectNonRegular{}",
+      "replace": "case False{}: SaCopy{}",
+      "expect": {"law": "existing_non_regular_source_always_rejected"}
+    },
+    {
+      "name": "regular source rejected",
+      "find": "case True{}: SaCopy{}",
+      "replace": "case True{}: SaRejectNonRegular{}",
+      "expect": {"law": "existing_regular_source_copied"}
+    },
+    {
+      "name": "zero copy budget accepts",
+      "find": "def copy_step(valid_budget: Bool, same_sig: Bool, has_next_pass: Bool) -> CopyStep:\n  match valid_budget:\n    case False{}: CsUnstable{}",
+      "replace": "def copy_step(valid_budget: Bool, same_sig: Bool, has_next_pass: Bool) -> CopyStep:\n  match valid_budget:\n    case False{}: CsAccept{}",
+      "expect": {"law": "zero_copy_budget_is_unstable"}
+    },
+    {
+      "name": "matching copy signature marked unstable",
+      "find": "case True{}: CsAccept{}",
+      "replace": "case True{}: CsUnstable{}",
+      "expect": {"law": "matching_signature_accepts_copy"}
+    },
+    {
+      "name": "drifting copy accepts on retryable pass",
+      "find": "case True{}: CsRetry{}",
+      "replace": "case True{}: CsAccept{}",
+      "expect": {"law": "drifting_signature_with_budget_retries_copy"}
+    },
+    {
+      "name": "drifting copy accepts on last pass",
+      "find": "match has_next_pass:\n            case True{}: CsRetry{}\n            case False{}: CsUnstable{}",
+      "replace": "match has_next_pass:\n            case True{}: CsRetry{}\n            case False{}: CsAccept{}",
+      "expect": {"law": "drifting_signature_on_last_pass_fails_copy"}
+    },
+    {
+      "name": "zero attempt budget opens",
+      "find": "def open_step(valid_budget: Bool, stable: Bool, has_next_attempt: Bool) -> OpenStep:\n  match valid_budget:\n    case False{}: OsFailUnstable{}",
+      "replace": "def open_step(valid_budget: Bool, stable: Bool, has_next_attempt: Bool) -> OpenStep:\n  match valid_budget:\n    case False{}: OsOpen{}",
+      "expect": {"law": "zero_attempt_budget_never_opens"}
+    },
+    {
+      "name": "stable snapshot fails closed",
+      "find": "case True{}: OsOpen{}",
+      "replace": "case True{}: OsFailUnstable{}",
+      "expect": {"law": "stable_snapshot_with_budget_opens"}
+    },
+    {
+      "name": "unstable snapshot opens on retryable attempt (old bug)",
+      "find": "case True{}: OsRetryUnstable{}",
+      "replace": "case True{}: OsOpen{}",
+      "expect": {"law": "unstable_snapshot_never_permits_open"}
+    },
+    {
+      "name": "unstable snapshot opens on final attempt (old bug)",
+      "find": "match has_next_attempt:\n            case True{}: OsRetryUnstable{}\n            case False{}: OsFailUnstable{}",
+      "replace": "match has_next_attempt:\n            case True{}: OsRetryUnstable{}\n            case False{}: OsOpen{}",
+      "expect": {"law": "unstable_snapshot_never_permits_open"}
+    },
+    {
+      "name": "non-torn error retried",
+      "find": "def error_step(torn: Bool, has_next_attempt: Bool) -> ErrStep:\n  match torn:\n    case False{}: EsRethrow{}",
+      "replace": "def error_step(torn: Bool, has_next_attempt: Bool) -> ErrStep:\n  match torn:\n    case False{}: EsRetryTorn{}",
+      "expect": {"law": "non_torn_error_never_retried"}
+    },
+    {
+      "name": "torn error on retryable attempt rethrows",
+      "find": "case True{}: EsRetryTorn{}",
+      "replace": "case True{}: EsRethrow{}",
+      "expect": {"law": "torn_error_with_budget_retries"}
+    },
+    {
+      "name": "torn error on final attempt retries",
+      "find": "match has_next_attempt:\n        case True{}: EsRetryTorn{}\n        case False{}: EsRethrow{}",
+      "replace": "match has_next_attempt:\n        case True{}: EsRetryTorn{}\n        case False{}: EsRetryTorn{}",
+      "expect": {"law": "torn_error_on_last_attempt_rethrows"}
+    }
+  ]
+}
